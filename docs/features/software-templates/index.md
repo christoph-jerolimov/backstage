@@ -102,6 +102,8 @@ Each execution of a template is treated as a unique task, identifiable by its ow
 
 ![Template Task List](../../assets/software-templates/template-task-list.png)
 
+If the [signals plugin](../../notifications/index.md#optional-add-signals) is installed in both your frontend and backend, the task list updates while you have it open. The status of the listed tasks changes as your tasks start, finish, fail, or are retried, and tasks you start in another tab appear on the first page of the list. Updates are only sent to the user who started a task, so the "All" view updates live only for your own tasks. Without the signals plugin, reload the page to see the latest status.
+
 ## Starting Over
 
 If you wish to re-run a previously executed template, navigate to the template tasks page. Locate the desired task and select the "Start Over" option from the context menu.

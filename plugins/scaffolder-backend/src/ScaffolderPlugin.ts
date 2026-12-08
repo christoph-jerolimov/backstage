@@ -21,6 +21,7 @@ import {
 import { ScmIntegrations } from '@backstage/integration';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { eventsServiceRef } from '@backstage/plugin-events-node';
+import { signalsServiceRef } from '@backstage/plugin-signals-node';
 import {
   scaffolderActionsExtensionPoint,
   scaffolderServiceRef,
@@ -150,6 +151,7 @@ export const scaffolderPlugin = createBackendPlugin({
         auditor: coreServices.auditor,
         catalog: catalogServiceRef,
         events: eventsServiceRef,
+        signals: signalsServiceRef,
         actionsRegistry: actionsServiceRef,
         actionsRegistryService: actionsRegistryServiceRef,
         scaffolderService: scaffolderServiceRef,
@@ -169,6 +171,7 @@ export const scaffolderPlugin = createBackendPlugin({
         permissions,
         permissionsRegistry,
         events,
+        signals,
         auditor,
         actionsRegistry,
         actionsRegistryService,
@@ -257,6 +260,7 @@ export const scaffolderPlugin = createBackendPlugin({
           autocompleteHandlers,
           additionalWorkspaceProviders,
           events,
+          signals,
           auditor,
           actionsRegistry,
           scheduler,
