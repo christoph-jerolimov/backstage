@@ -22,25 +22,50 @@ import {
 import { ScaffolderTask } from '@backstage/plugin-scaffolder-react';
 import { signalApiRef } from '@backstage/plugin-signals-react';
 import debounce from 'lodash/debounce';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /** @internal */
 export type TaskList = { tasks: ScaffolderTask[]; totalTasks?: number };
 
-/** Delay used to batch several created tasks into a single refetch. */
-const REFRESH_DELAY_MS = 500;
+/** Delay used to batch several created tasks into a single reload. */
+const SIGNAL_RELOAD_DELAY_MS = 500;
+
+/** The current page is reloaded every 10 seconds, 5 times. */
+const PAGE_RELOAD_INTERVAL_MS = 10_000;
+const PAGE_RELOAD_COUNT = 5;
 
 /**
- * Keeps a page of tasks up to date using the scaffolder task signals.
+ * Open and processing tasks are reloaded after these delays, which covers
+ * roughly the first 20 seconds after the tasks were loaded.
+ */
+const TASK_RELOAD_DELAYS_MS = [2_000, 3_000, 5_000, 5_000, 5_000];
+
+/**
+ * Coming back to the tab usually fires both a visibility change and a focus
+ * event, which should only restart the reloads once.
+ */
+const RESTART_THROTTLE_MS = 1_000;
+
+const isActive = (task: ScaffolderTask) =>
+  task.status === 'open' || task.status === 'processing';
+
+/**
+ * Keeps a page of tasks up to date.
  *
- * Status changes of the visible tasks are applied in place, without fetching
- * anything. New tasks only trigger a refetch while the first page is shown,
- * as other pages would just shift by one row; on those pages only the total
- * count is updated. Refetches are debounced and postponed while the browser
- * tab is hidden.
+ * Without any further interaction, the tasks are reloaded for a bounded amount
+ * of time so that the page never polls endlessly:
  *
- * Without the signals plugin installed in the app, the given tasks are
- * returned unchanged.
+ * - The current page is reloaded every 10 seconds, 5 times.
+ * - Each open or processing task is reloaded after 2, 3, 5, 5 and 5 seconds,
+ *   until it is done.
+ *
+ * Both start over whenever the tasks are loaded again, for example when the
+ * filter or page changes, and when the browser tab gets the focus again, which
+ * also reloads the page right away. While the tab is hidden nothing is
+ * reloaded.
+ *
+ * With the signals plugin installed, status changes of the visible tasks are
+ * also applied as soon as they happen, and new tasks reload the first page.
  *
  * @internal
  */
@@ -48,8 +73,9 @@ export function useLiveTaskList(options: {
   tasks: TaskList | undefined;
   page: number;
   fetchTasks: () => Promise<TaskList>;
+  fetchTask: (taskId: string) => Promise<ScaffolderTask>;
 }): TaskList | undefined {
-  const { tasks, page, fetchTasks } = options;
+  const { tasks, page, fetchTasks, fetchTask } = options;
   const signalApi = useApiHolder().get(signalApiRef);
 
   // Start over from the fetched tasks whenever they are loaded again
@@ -60,52 +86,178 @@ export function useLiveTaskList(options: {
     setLiveTasks(tasks);
   }
 
-  // Used to drop refetch results that arrive after the page, page size or
+  // Used to drop reload results that arrive after the page, page size or
   // filter has changed.
   const fetchTasksRef = useRef(fetchTasks);
   fetchTasksRef.current = fetchTasks;
+  const fetchTaskRef = useRef(fetchTask);
+  fetchTaskRef.current = fetchTask;
 
-  const refresh = useMemo(() => {
-    let isStale = false;
+  const reloadPage = useCallback(() => {
+    const currentFetchTasks = fetchTasksRef.current;
+    currentFetchTasks().then(
+      result => {
+        if (fetchTasksRef.current === currentFetchTasks) {
+          setLiveTasks(result);
+        }
+      },
+      () => {
+        // Keep showing the current tasks, a later reload will try again
+      },
+    );
+  }, []);
 
-    const run = debounce(() => {
-      if (document.visibilityState === 'hidden') {
-        isStale = true;
+  const updateTask = useCallback((taskId: string, update: ScaffolderTask) => {
+    setLiveTasks(prev => {
+      if (!prev?.tasks.some(task => task.id === taskId)) {
+        return prev;
+      }
+      return {
+        ...prev,
+        tasks: prev.tasks.map(task => (task.id === taskId ? update : task)),
+      };
+    });
+  }, []);
+
+  // Restart the reloads when the tab is shown or focused again
+  const [isVisible, setVisible] = useState(
+    () => document.visibilityState !== 'hidden',
+  );
+  const [restartCount, setRestartCount] = useState(0);
+  const lastRestartRef = useRef(0);
+  useEffect(() => {
+    const restart = () => {
+      if (Date.now() - lastRestartRef.current < RESTART_THROTTLE_MS) {
         return;
       }
-      fetchTasks().then(
-        result => {
-          if (fetchTasksRef.current === fetchTasks) {
-            setLiveTasks(result);
-          }
-        },
-        () => {
-          // Keep showing the current tasks, the next signal or page change
-          // will try again.
-        },
-      );
-    }, REFRESH_DELAY_MS);
-
+      lastRestartRef.current = Date.now();
+      reloadPage();
+      setRestartCount(count => count + 1);
+    };
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && isStale) {
-        isStale = false;
-        run();
+      const visible = document.visibilityState !== 'hidden';
+      setVisible(visible);
+      if (visible) {
+        restart();
       }
     };
-
-    return { run, onVisibilityChange };
-  }, [fetchTasks]);
-
-  useEffect(() => {
-    document.addEventListener('visibilitychange', refresh.onVisibilityChange);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', restart);
     return () => {
-      refresh.run.cancel();
-      document.removeEventListener(
-        'visibilitychange',
-        refresh.onVisibilityChange,
-      );
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', restart);
     };
-  }, [refresh]);
+  }, [reloadPage]);
+
+  // Pending reloads of single tasks, by task id. A task stays in here once
+  // its reloads are used up, so that they are not started again until the
+  // next restart.
+  const taskReloadsRef = useRef(new Map<string, number | undefined>());
+  const isRunning = isVisible && tasks !== undefined;
+
+  // Reload the current page, and reset the task reloads on every restart
+  useEffect(() => {
+    if (!isRunning) {
+      return undefined;
+    }
+    const taskReloads = taskReloadsRef.current;
+    let pageReloadCount = 0;
+    const pageTimer = window.setInterval(() => {
+      pageReloadCount += 1;
+      if (pageReloadCount >= PAGE_RELOAD_COUNT) {
+        window.clearInterval(pageTimer);
+      }
+      reloadPage();
+    }, PAGE_RELOAD_INTERVAL_MS);
+
+    return () => {
+      window.clearInterval(pageTimer);
+      for (const timer of taskReloads.values()) {
+        window.clearTimeout(timer);
+      }
+      taskReloads.clear();
+    };
+  }, [isRunning, tasks, restartCount, reloadPage]);
+
+  // Reload the open and processing tasks of the current page
+  const activeTaskIds = (liveTasks?.tasks ?? [])
+    .filter(isActive)
+    .map(task => task.id)
+    .join(',');
+  useEffect(() => {
+    if (!isRunning) {
+      return;
+    }
+    const taskReloads = taskReloadsRef.current;
+    const activeIds = new Set(activeTaskIds ? activeTaskIds.split(',') : []);
+
+    // Stop reloading tasks that are done or no longer shown. They are kept in
+    // the map, so that a page reload that still returns an older status does
+    // not start their reloads over.
+    for (const [taskId, timer] of taskReloads) {
+      if (!activeIds.has(taskId) && timer !== undefined) {
+        window.clearTimeout(timer);
+        taskReloads.set(taskId, undefined);
+      }
+    }
+
+    const scheduleReload = (taskId: string, attempt: number) => {
+      if (attempt >= TASK_RELOAD_DELAYS_MS.length) {
+        taskReloads.set(taskId, undefined);
+        return;
+      }
+      const timer = window.setTimeout(() => {
+        const currentFetchTasks = fetchTasksRef.current;
+        Promise.resolve()
+          .then(() => fetchTaskRef.current(taskId))
+          .then(
+            task => {
+              // Ignore results for a page that is no longer shown, or for a
+              // task whose reloads were stopped in the meantime
+              if (
+                fetchTasksRef.current !== currentFetchTasks ||
+                taskReloads.get(taskId) !== timer
+              ) {
+                return;
+              }
+              updateTask(taskId, task);
+              if (isActive(task)) {
+                scheduleReload(taskId, attempt + 1);
+              } else {
+                taskReloads.set(taskId, undefined);
+              }
+            },
+            () => {
+              if (taskReloads.get(taskId) === timer) {
+                taskReloads.set(taskId, undefined);
+              }
+            },
+          );
+      }, TASK_RELOAD_DELAYS_MS[attempt]);
+      taskReloads.set(taskId, timer);
+    };
+
+    for (const taskId of activeIds) {
+      if (!taskReloads.has(taskId)) {
+        scheduleReload(taskId, 0);
+      }
+    }
+    // The task reloads are cleared by the page reload effect above, so that
+    // tasks that stay active keep their remaining reloads.
+  }, [isRunning, activeTaskIds, tasks, restartCount, updateTask]);
+
+  // Signals: reload the first page when new tasks are created
+  const reloadForNewTasks = useMemo(
+    () =>
+      debounce(() => {
+        // A hidden tab reloads the page when it is shown again
+        if (document.visibilityState !== 'hidden') {
+          reloadPage();
+        }
+      }, SIGNAL_RELOAD_DELAY_MS),
+    [reloadPage],
+  );
+  useEffect(() => () => reloadForNewTasks.cancel(), [reloadForNewTasks]);
 
   // The latest handler is kept in a ref so that the subscription does not need
   // to be renewed whenever the page changes.
@@ -113,7 +265,7 @@ export function useLiveTaskList(options: {
   onSignalRef.current = signal => {
     if (signal.type === 'created') {
       if (page === 0) {
-        refresh.run();
+        reloadForNewTasks();
       } else {
         setLiveTasks(
           prev => prev && { ...prev, totalTasks: (prev.totalTasks ?? 0) + 1 },

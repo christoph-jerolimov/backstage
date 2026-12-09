@@ -42,6 +42,7 @@ describe('<ListTasksPage />', () => {
     scaffold: jest.fn(),
     getTemplateParameterSchema: jest.fn(),
     listTasks: jest.fn(),
+    getTask: jest.fn(),
   } as any;
 
   const mockPermissionApi = { authorize: jest.fn() };

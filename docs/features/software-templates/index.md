@@ -102,7 +102,14 @@ Each execution of a template is treated as a unique task, identifiable by its ow
 
 ![Template Task List](../../assets/software-templates/template-task-list.png)
 
-If the [signals plugin](../../notifications/index.md#optional-add-signals) is installed in both your frontend and backend, the task list updates while you have it open. The status of the listed tasks changes as your tasks start, finish, fail, or are retried, and tasks you start in another tab appear on the first page of the list. Updates are only sent to the user who started a task, so the "All" view updates live only for your own tasks. Without the signals plugin, reload the page to see the latest status.
+The task list refreshes itself for a short time after it loads, so you can watch tasks that are still running without reloading the page:
+
+- The current page reloads every 10 seconds, 5 times.
+- Each task that is waiting or running reloads after 2, 3, 5, 5, and 5 seconds, or until it finishes.
+
+These reloads start over when you change the filter or the page, and when you come back to the browser tab, which also reloads the list right away. Nothing reloads while the tab is hidden. After that, reload the page to see the latest status.
+
+If the [signals plugin](../../notifications/index.md#optional-add-signals) is installed in both your frontend and backend, your own tasks also update as soon as they start, finish, fail, or are retried, and tasks you start in another tab appear on the first page of the list. Signals are only sent to the user who started a task, so other users' tasks in the "All" view rely on the reloads above.
 
 ## Starting Over
 

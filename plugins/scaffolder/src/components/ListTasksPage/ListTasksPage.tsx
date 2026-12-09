@@ -88,7 +88,16 @@ export const ListTaskPageContent = (props: MyTaskPageProps) => {
   }, [scaffolderApi, ownerFilter, limit, page]);
 
   const { value, loading, error } = useAsync(fetchTasks, [fetchTasks]);
-  const liveTasks = useLiveTaskList({ tasks: value, page, fetchTasks });
+  const fetchTask = useCallback(
+    (taskId: string) => scaffolderApi.getTask(taskId),
+    [scaffolderApi],
+  );
+  const liveTasks = useLiveTaskList({
+    tasks: value,
+    page,
+    fetchTasks,
+    fetchTask,
+  });
 
   if (loading) {
     return <Progress />;
