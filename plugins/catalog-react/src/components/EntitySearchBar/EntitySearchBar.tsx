@@ -22,10 +22,7 @@ import Toolbar from '@material-ui/core/Toolbar';
 import { makeStyles } from '@material-ui/core/styles';
 import Clear from '@material-ui/icons/Clear';
 import Search from '@material-ui/icons/Search';
-import { useEffect, useMemo, useState } from 'react';
-import useDebounce from 'react-use/lib/useDebounce';
-import { useEntityList } from '../../hooks/useEntityListProvider';
-import { EntityTextFilter } from '../../filters';
+import { useEntityTextFilter } from './useEntityTextFilter';
 import { catalogReactTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 
@@ -51,33 +48,7 @@ export const EntitySearchBar = () => {
   const classes = useStyles();
   const { t } = useTranslationRef(catalogReactTranslationRef);
 
-  const {
-    updateFilters,
-    queryParameters: { text: textParameter },
-  } = useEntityList();
-
-  const queryParamTextFilter = useMemo(
-    () => [textParameter].flat()[0],
-    [textParameter],
-  );
-
-  const [search, setSearch] = useState(queryParamTextFilter ?? '');
-
-  useDebounce(
-    () => {
-      updateFilters({
-        text: search.length ? new EntityTextFilter(search) : undefined,
-      });
-    },
-    250,
-    [search, updateFilters],
-  );
-
-  useEffect(() => {
-    if (queryParamTextFilter) {
-      setSearch(queryParamTextFilter);
-    }
-  }, [queryParamTextFilter]);
+  const { search, setSearch } = useEntityTextFilter();
 
   return (
     <Toolbar className={classes.searchToolbar}>

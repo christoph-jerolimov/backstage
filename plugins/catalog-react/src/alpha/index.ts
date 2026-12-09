@@ -28,3 +28,6 @@ export { useEntityPermission } from '../hooks/useEntityPermission';
 export * from '../components/EntityTable/TitleColumn';
 export * from '../components/EntityDataTable';
 export * from '../components/EntityRelationCard';
+export * from '../components/EntityKindSelect';
+export * from '../components/EntityTypeSelect';
+export * from '../components/EntitySearchField';

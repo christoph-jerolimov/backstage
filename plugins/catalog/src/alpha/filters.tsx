@@ -37,10 +37,10 @@ const catalogKindCatalogFilter = CatalogFilterBlueprint.makeWithOverrides({
   factory(originalFactory, { config }) {
     return originalFactory({
       loader: async () => {
-        const { EntityKindPicker } = await import(
-          '@backstage/plugin-catalog-react'
+        const { EntityKindSelect } = await import(
+          '@backstage/plugin-catalog-react/alpha'
         );
-        return <EntityKindPicker initialFilter={config.initialFilter} />;
+        return <EntityKindSelect initialFilter={config.initialFilter} />;
       },
     });
   },
@@ -50,10 +50,10 @@ const catalogTypeCatalogFilter = CatalogFilterBlueprint.make({
   name: 'type',
   params: {
     loader: async () => {
-      const { EntityTypePicker } = await import(
-        '@backstage/plugin-catalog-react'
+      const { EntityTypeSelect } = await import(
+        '@backstage/plugin-catalog-react/alpha'
       );
-      return <EntityTypePicker />;
+      return <EntityTypeSelect />;
     },
   },
 });

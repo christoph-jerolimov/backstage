@@ -725,6 +725,18 @@ export const EntityIconLinkBlueprint: ExtensionBlueprint<{
   };
 }>;
 
+// @alpha
+export function EntityKindSelect(
+  props: EntityKindSelectProps,
+): JSX_3.Element | null;
+
+// @alpha
+export interface EntityKindSelectProps {
+  allowedKinds?: string[];
+  hidden?: boolean;
+  initialFilter?: string;
+}
+
 // @public (undocumented)
 export function EntityRelationCard(
   props: EntityRelationCardProps,
@@ -751,6 +763,15 @@ export interface EntityRelationCardProps {
 
 // @public (undocumented)
 export type EntityRow = Entity & TableItem;
+
+// @alpha
+export function EntitySearchField(props: EntitySearchFieldProps): JSX_3.Element;
+
+// @alpha
+export interface EntitySearchFieldProps {
+  label?: string;
+  placeholder?: string;
+}
 
 // @alpha (undocumented)
 export const EntityTableColumnTitle: (
@@ -785,6 +806,17 @@ export type EntityTableColumnTitleProps = {
     | 'label'
     | 'domain';
 };
+
+// @alpha
+export function EntityTypeSelect(
+  props: EntityTypeSelectProps,
+): JSX_3.Element | null;
+
+// @alpha
+export interface EntityTypeSelectProps {
+  hidden?: boolean;
+  initialFilter?: string;
+}
 
 // @alpha
 export function isOwnerOf(owner: Entity, entity: Entity): boolean;
