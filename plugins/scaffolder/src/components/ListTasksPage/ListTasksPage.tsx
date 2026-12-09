@@ -18,19 +18,24 @@ import {
   EmptyState,
   ErrorPanel,
   Header,
-  Link,
   Page,
-  Progress,
-  Table,
 } from '@backstage/core-components';
 import { useApi, useRouteRef } from '@backstage/core-plugin-api';
 import { CatalogFilterLayout } from '@backstage/plugin-catalog-react';
-import useAsync from 'react-use/esm/useAsync';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   scaffolderApiRef,
   ScaffolderTask,
 } from '@backstage/plugin-scaffolder-react';
+import {
+  Cell,
+  CellText,
+  ColumnConfig,
+  Flex,
+  Table,
+  Text,
+  useTable,
+} from '@backstage/ui';
 import { OwnerListPicker } from './OwnerListPicker';
 import {
   CreatedAtColumn,
@@ -62,54 +67,84 @@ export interface MyTaskPageProps {
 export const ListTaskPageContent = (props: MyTaskPageProps) => {
   const { initiallySelectedFilter = 'owned' } = props;
   const { t } = useTranslationRef(scaffolderTranslationRef);
-  const [limit, setLimit] = useState(5);
-  const [page, setPage] = useState(0);
 
   const scaffolderApi = useApi(scaffolderApiRef);
   const rootLink = useRouteRef(rootRouteRef);
 
   const [ownerFilter, setOwnerFilter] = useState(initiallySelectedFilter);
-  const { value, loading, error } = useAsync(() => {
-    if (scaffolderApi.listTasks) {
-      return scaffolderApi.listTasks?.({
-        filterByOwnership: ownerFilter,
-        limit,
-        offset: page * limit,
+
+  const { tableProps } = useTable<ScaffolderTask, 'owned' | 'all'>({
+    mode: 'offset',
+    filter: ownerFilter,
+    onFilterChange: setOwnerFilter,
+    paginationOptions: { pageSize: 5, pageSizeOptions: [5, 10, 20] },
+    getData: async ({ offset, pageSize, filter }) => {
+      if (!scaffolderApi.listTasks) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          'listTasks is not implemented in the scaffolderApi, please make sure to implement this method.',
+        );
+        return { data: [], totalCount: 0 };
+      }
+
+      const { tasks, totalTasks } = await scaffolderApi.listTasks({
+        filterByOwnership: filter ?? initiallySelectedFilter,
+        limit: pageSize,
+        offset,
       });
-    }
+      return { data: tasks, totalCount: totalTasks ?? tasks.length };
+    },
+  });
 
-    // eslint-disable-next-line no-console
-    console.warn(
-      'listTasks is not implemented in the scaffolderApi, please make sure to implement this method.',
-    );
-
-    return Promise.resolve({ tasks: [], totalTasks: 0 });
-  }, [scaffolderApi, ownerFilter, limit, page]);
-
-  if (loading) {
-    return <Progress />;
-  }
-
-  if (error) {
-    return (
-      <CatalogFilterLayout>
-        <CatalogFilterLayout.Filters>
-          <OwnerListPicker
-            filter={ownerFilter}
-            onSelectOwner={id => setOwnerFilter(id)}
-          />
-        </CatalogFilterLayout.Filters>
-        <CatalogFilterLayout.Content>
-          <ErrorPanel error={error} />
-          <EmptyState
-            missing="info"
-            title={t('listTaskPage.content.emptyState.title')}
-            description={t('listTaskPage.content.emptyState.description')}
-          />
-        </CatalogFilterLayout.Content>
-      </CatalogFilterLayout>
-    );
-  }
+  const columns = useMemo(
+    (): ColumnConfig<ScaffolderTask>[] => [
+      {
+        id: 'id',
+        label: t('listTaskPage.content.tableCell.taskID'),
+        isRowHeader: true,
+        cell: row => (
+          <CellText title={row.id} href={`${rootLink()}/tasks/${row.id}`} />
+        ),
+      },
+      {
+        id: 'template',
+        label: t('listTaskPage.content.tableCell.template'),
+        cell: row => (
+          <Cell>
+            <TemplateTitleColumn entityRef={row.spec.templateInfo?.entityRef} />
+          </Cell>
+        ),
+      },
+      {
+        id: 'createdAt',
+        label: t('listTaskPage.content.tableCell.created'),
+        cell: row => (
+          <Cell>
+            <CreatedAtColumn createdAt={row.createdAt} />
+          </Cell>
+        ),
+      },
+      {
+        id: 'createdBy',
+        label: t('listTaskPage.content.tableCell.owner'),
+        cell: row => (
+          <Cell>
+            <OwnerEntityColumn entityRef={row.spec?.user?.ref} />
+          </Cell>
+        ),
+      },
+      {
+        id: 'status',
+        label: t('listTaskPage.content.tableCell.status'),
+        cell: row => (
+          <Cell>
+            <TaskStatusColumn status={row.status} />
+          </Cell>
+        ),
+      },
+    ],
+    [t, rootLink],
+  );
 
   return (
     <CatalogFilterLayout>
@@ -120,53 +155,23 @@ export const ListTaskPageContent = (props: MyTaskPageProps) => {
         />
       </CatalogFilterLayout.Filters>
       <CatalogFilterLayout.Content>
-        <Table<ScaffolderTask>
-          onRowsPerPageChange={pageSize => {
-            setPage(0);
-            setLimit(pageSize);
-          }}
-          onPageChange={newPage => setPage(newPage)}
-          options={{ pageSize: limit, emptyRowsWhenPaging: false }}
-          data={value?.tasks ?? []}
-          page={page}
-          totalCount={value?.totalTasks ?? 0}
-          title={t('listTaskPage.content.tableTitle')}
-          columns={[
-            {
-              title: t('listTaskPage.content.tableCell.taskID'),
-              field: 'id',
-              render: row => (
-                <Link to={`${rootLink()}/tasks/${row.id}`}>{row.id}</Link>
-              ),
-            },
-            {
-              title: t('listTaskPage.content.tableCell.template'),
-              field: 'spec.templateInfo.entity.metadata.title',
-              render: row => (
-                <TemplateTitleColumn
-                  entityRef={row.spec.templateInfo?.entityRef}
-                />
-              ),
-            },
-            {
-              title: t('listTaskPage.content.tableCell.created'),
-              field: 'createdAt',
-              render: row => <CreatedAtColumn createdAt={row.createdAt} />,
-            },
-            {
-              title: t('listTaskPage.content.tableCell.owner'),
-              field: 'createdBy',
-              render: row => (
-                <OwnerEntityColumn entityRef={row.spec?.user?.ref} />
-              ),
-            },
-            {
-              title: t('listTaskPage.content.tableCell.status'),
-              field: 'status',
-              render: row => <TaskStatusColumn status={row.status} />,
-            },
-          ]}
-        />
+        {tableProps.error ? (
+          <>
+            <ErrorPanel error={tableProps.error} />
+            <EmptyState
+              missing="info"
+              title={t('listTaskPage.content.emptyState.title')}
+              description={t('listTaskPage.content.emptyState.description')}
+            />
+          </>
+        ) : (
+          <Flex direction="column" gap="3">
+            <Text variant="title-small" as="h2">
+              {t('listTaskPage.content.tableTitle')}
+            </Text>
+            <Table columnConfig={columns} {...tableProps} />
+          </Flex>
+        )}
       </CatalogFilterLayout.Content>
     </CatalogFilterLayout>
   );

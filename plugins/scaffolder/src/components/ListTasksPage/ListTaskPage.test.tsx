@@ -27,7 +27,7 @@ import {
   ScaffolderApi,
   scaffolderApiRef,
 } from '@backstage/plugin-scaffolder-react';
-import { act, fireEvent } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { rootRouteRef } from '../../routes';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 
@@ -124,6 +124,10 @@ describe('<ListTasksPage />', () => {
     expect(getByText('Tasks')).toBeInTheDocument();
     expect(await findByText('One Template')).toBeInTheDocument();
     expect(await findByText('foo')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'a-random-id' })).toHaveAttribute(
+      'href',
+      '/root/tasks/a-random-id',
+    );
   });
 
   it('should render all tasks', async () => {
@@ -189,17 +193,44 @@ describe('<ListTasksPage />', () => {
       },
     );
 
-    await act(async () => {
-      const allButton = getByText('All');
-      fireEvent.click(allButton);
-    });
+    fireEvent.click(getByText('All'));
 
-    expect(scaffolderApiMock.listTasks).toHaveBeenCalledWith({
-      filterByOwnership: 'all',
-      limit: 5,
-      offset: 0,
-    });
+    await waitFor(() =>
+      expect(scaffolderApiMock.listTasks).toHaveBeenCalledWith({
+        filterByOwnership: 'all',
+        limit: 5,
+        offset: 0,
+      }),
+    );
     expect(await findByText('One Template')).toBeInTheDocument();
     expect(await findByText('boo')).toBeInTheDocument();
+  });
+
+  it('should render an error when tasks cannot be loaded', async () => {
+    scaffolderApiMock.listTasks.mockRejectedValue(new Error('Boom'));
+
+    await renderInTestApp(
+      <TestApiProvider
+        apis={[
+          [catalogApiRef, catalogApi],
+          [identityApiRef, identityApi],
+          [scaffolderApiRef, scaffolderApiMock],
+          [permissionApiRef, mockPermissionApi],
+        ]}
+      >
+        <ListTasksPage />
+      </TestApiProvider>,
+      {
+        mountedRoutes: {
+          '/catalog/:namespace/:kind/:name': entityRouteRef,
+          '/root': rootRouteRef,
+        },
+      },
+    );
+
+    expect(await screen.findByText(/Boom/)).toBeInTheDocument();
+    expect(
+      screen.getByText('No information to display'),
+    ).toBeInTheDocument();
   });
 });
