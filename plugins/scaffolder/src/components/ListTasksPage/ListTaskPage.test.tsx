@@ -228,9 +228,9 @@ describe('<ListTasksPage />', () => {
       },
     );
 
-    expect(await screen.findByText(/Boom/)).toBeInTheDocument();
     expect(
-      screen.getByText('No information to display'),
+      await screen.findByText('No information to display'),
     ).toBeInTheDocument();
+    expect(screen.getAllByText(/Boom/).length).toBeGreaterThan(0);
   });
 });
