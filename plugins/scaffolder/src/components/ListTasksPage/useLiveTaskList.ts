@@ -30,9 +30,9 @@ export type TaskList = { tasks: ScaffolderTask[]; totalTasks?: number };
 /** Delay used to batch several created tasks into a single reload. */
 const SIGNAL_RELOAD_DELAY_MS = 500;
 
-/** The current page is reloaded every 10 seconds, 5 times. */
+/** The current page is reloaded every 10 seconds for a minute, 6 times. */
 const PAGE_RELOAD_INTERVAL_MS = 10_000;
-const PAGE_RELOAD_COUNT = 5;
+const PAGE_RELOAD_COUNT = 6;
 
 /**
  * Open and processing tasks are reloaded after these delays, which covers
@@ -55,7 +55,7 @@ const isActive = (task: ScaffolderTask) =>
  * Without any further interaction, the tasks are reloaded for a bounded amount
  * of time so that the page never polls endlessly:
  *
- * - The current page is reloaded every 10 seconds, 5 times.
+ * - The current page is reloaded every 10 seconds for a minute, 6 times.
  * - Each open or processing task is reloaded after 2, 3, 5, 5 and 5 seconds,
  *   until it is done.
  *

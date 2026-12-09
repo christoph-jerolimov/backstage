@@ -83,14 +83,14 @@ describe('useLiveTaskList', () => {
     await advance(15_000);
     expect(fetchTask).toHaveBeenCalledTimes(5);
 
-    // The page is reloaded every 10 seconds, 5 times
+    // The page is reloaded every 10 seconds for a minute, 6 times
     expect(fetchTasks).toHaveBeenCalledTimes(2);
-    await advance(30_000);
-    expect(fetchTasks).toHaveBeenCalledTimes(5);
+    await advance(40_000);
+    expect(fetchTasks).toHaveBeenCalledTimes(6);
 
     // And then nothing is reloaded anymore
     await advance(120_000);
-    expect(fetchTasks).toHaveBeenCalledTimes(5);
+    expect(fetchTasks).toHaveBeenCalledTimes(6);
     expect(fetchTask).toHaveBeenCalledTimes(5);
 
     // Focusing the tab reloads the page right away and starts over, and a
@@ -99,7 +99,7 @@ describe('useLiveTaskList', () => {
     await act(async () => {
       window.dispatchEvent(new Event('focus'));
     });
-    expect(fetchTasks).toHaveBeenCalledTimes(6);
+    expect(fetchTasks).toHaveBeenCalledTimes(7);
     await advance(2_000);
     expect(fetchTask).toHaveBeenCalledTimes(6);
     expect(result.current?.tasks[0].status).toBe('completed');
@@ -108,7 +108,7 @@ describe('useLiveTaskList', () => {
     await advance(10_000);
     await advance(10_000);
     expect(fetchTask).toHaveBeenCalledTimes(6);
-    expect(fetchTasks).toHaveBeenCalledTimes(9);
+    expect(fetchTasks).toHaveBeenCalledTimes(10);
 
     // Nothing is reloaded while the tab is hidden
     await act(async () => {
@@ -116,16 +116,16 @@ describe('useLiveTaskList', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await advance(120_000);
-    expect(fetchTasks).toHaveBeenCalledTimes(9);
+    expect(fetchTasks).toHaveBeenCalledTimes(10);
 
     // Showing the tab again reloads the page right away and starts over
     await act(async () => {
       visibilityState = 'visible';
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    expect(fetchTasks).toHaveBeenCalledTimes(10);
-    await advance(10_000);
     expect(fetchTasks).toHaveBeenCalledTimes(11);
+    await advance(10_000);
+    expect(fetchTasks).toHaveBeenCalledTimes(12);
   });
 
   it('starts over when the tasks are loaded again', async () => {

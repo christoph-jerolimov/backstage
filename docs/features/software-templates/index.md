@@ -104,7 +104,7 @@ Each execution of a template is treated as a unique task, identifiable by its ow
 
 The task list refreshes itself for a short time after it loads, so you can watch tasks that are still running without reloading the page:
 
-- The current page reloads every 10 seconds, 5 times.
+- The current page reloads every 10 seconds for one minute.
 - Each task that is waiting or running reloads after 2, 3, 5, 5, and 5 seconds, or until it finishes.
 
 These reloads start over when you change the filter or the page, and when you come back to the browser tab, which also reloads the list right away. Nothing reloads while the tab is hidden. After that, reload the page to see the latest status.
