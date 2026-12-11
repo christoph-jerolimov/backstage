@@ -41,6 +41,7 @@ import { InputError, NotFoundError } from '@backstage/errors';
 import { ScmIntegrations } from '@backstage/integration';
 
 import { EventsService } from '@backstage/plugin-events-node';
+import { SignalsService } from '@backstage/plugin-signals-node';
 
 import {
   ConditionTransformer,
@@ -96,6 +97,7 @@ import {
 } from '../scaffolder';
 import { createDryRunner } from '../scaffolder/dryrun';
 import { StorageTaskBroker } from '../scaffolder/tasks/StorageTaskBroker';
+import { TaskSignalPublisher } from '../scaffolder/tasks/TaskSignalPublisher';
 import { isTaskRecoveryEnabled } from '../scaffolder/tasks/taskRecoveryHelper';
 import { InternalTaskSecrets } from '../scaffolder/tasks/types';
 import { createOpenApiRouter } from '../schema/openapi';
@@ -171,6 +173,7 @@ export interface RouterOptions {
   auth: AuthService;
   httpAuth: HttpAuthService;
   events?: EventsService;
+  signals?: SignalsService;
   auditor?: AuditorService;
   autocompleteHandlers?: Record<string, AutocompleteHandler>;
   actionsRegistry: ActionsService;
@@ -299,6 +302,7 @@ export async function createRouter(
     permissionRules,
     autocompleteHandlers = {},
     events: eventsService,
+    signals,
     auth,
     httpAuth,
     auditor,
@@ -320,6 +324,9 @@ export async function createRouter(
     const databaseTaskStore = await DatabaseTaskStore.create({
       database,
       events: eventsService,
+      signals: signals
+        ? new TaskSignalPublisher({ signals, logger })
+        : undefined,
       recoverTasksEnabled: isTaskRecoveryEnabled(config),
     });
     taskBroker = new StorageTaskBroker(

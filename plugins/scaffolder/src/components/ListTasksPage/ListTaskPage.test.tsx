@@ -27,9 +27,11 @@ import {
   ScaffolderApi,
   scaffolderApiRef,
 } from '@backstage/plugin-scaffolder-react';
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { rootRouteRef } from '../../routes';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { signalApiRef } from '@backstage/plugin-signals-react';
+import { ScaffolderTaskSignal } from '@backstage/plugin-scaffolder-common';
 
 describe('<ListTasksPage />', () => {
   const catalogApi = catalogApiMock.mock();
@@ -40,6 +42,7 @@ describe('<ListTasksPage />', () => {
     scaffold: jest.fn(),
     getTemplateParameterSchema: jest.fn(),
     listTasks: jest.fn(),
+    getTask: jest.fn(),
   } as any;
 
   const mockPermissionApi = { authorize: jest.fn() };
@@ -201,5 +204,88 @@ describe('<ListTasksPage />', () => {
     });
     expect(await findByText('One Template')).toBeInTheDocument();
     expect(await findByText('boo')).toBeInTheDocument();
+  });
+
+  it('should keep the tasks up to date with signals', async () => {
+    const createTask = (id: string, status: 'open' | 'processing') => ({
+      id,
+      spec: {
+        user: { ref: 'user:default/foo' },
+        templateInfo: { entityRef: 'template:default/test' },
+      } as any,
+      status,
+      createdAt: '',
+      lastHeartbeatAt: '',
+    });
+    scaffolderApiMock.listTasks.mockReset();
+    scaffolderApiMock.listTasks
+      .mockResolvedValueOnce({
+        tasks: [createTask('first-task', 'processing')],
+        totalTasks: 1,
+      })
+      .mockResolvedValue({
+        tasks: [
+          createTask('second-task', 'open'),
+          createTask('first-task', 'processing'),
+        ],
+        totalTasks: 2,
+      });
+    scaffolderApiMock.getTemplateParameterSchema.mockResolvedValue({
+      title: 'One Template',
+      steps: [],
+    });
+
+    const subscribers = new Set<(message: ScaffolderTaskSignal) => void>();
+    const signalApi = {
+      subscribe: jest.fn((_channel: string, onMessage: any) => {
+        subscribers.add(onMessage);
+        return { unsubscribe: () => subscribers.delete(onMessage) };
+      }),
+    };
+    const emit = (message: ScaffolderTaskSignal) =>
+      act(() => subscribers.forEach(onMessage => onMessage(message)));
+
+    await renderInTestApp(
+      <TestApiProvider
+        apis={[
+          [catalogApiRef, catalogApi],
+          [identityApiRef, identityApi],
+          [scaffolderApiRef, scaffolderApiMock],
+          [permissionApiRef, mockPermissionApi],
+          [signalApiRef, signalApi],
+        ]}
+      >
+        <ListTasksPage />
+      </TestApiProvider>,
+      {
+        mountedRoutes: {
+          '/catalog/:namespace/:kind/:name': entityRouteRef,
+          '/root': rootRouteRef,
+        },
+      },
+    );
+
+    expect(await screen.findByText('processing')).toBeInTheDocument();
+    expect(signalApi.subscribe).toHaveBeenCalledWith(
+      'scaffolder:task',
+      expect.any(Function),
+    );
+
+    // Status changes of visible tasks are applied without fetching the tasks
+    await emit({ type: 'updated', taskId: 'first-task', status: 'completed' });
+    expect(await screen.findByText('completed')).toBeInTheDocument();
+    expect(screen.queryByText('processing')).not.toBeInTheDocument();
+
+    // Status changes of tasks that are not shown are ignored
+    await emit({ type: 'updated', taskId: 'unknown-task', status: 'failed' });
+    expect(screen.queryByText('failed')).not.toBeInTheDocument();
+    expect(scaffolderApiMock.listTasks).toHaveBeenCalledTimes(1);
+
+    // New tasks are fetched while the first page is shown
+    await emit({ type: 'created', taskId: 'second-task', status: 'open' });
+    expect(
+      await screen.findByText('second-task', undefined, { timeout: 2000 }),
+    ).toBeInTheDocument();
+    expect(scaffolderApiMock.listTasks).toHaveBeenCalledTimes(2);
   });
 });
