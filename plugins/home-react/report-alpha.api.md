@@ -11,6 +11,7 @@ import { JSX as JSX_2 } from 'react';
 import { ReactElement } from 'react';
 import { RJSFSchema } from '@rjsf/utils';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
+import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 import { UiSchema } from '@rjsf/utils';
 
 // @public (undocumented)
@@ -121,11 +122,11 @@ export const HomePageWidgetBlueprint: ExtensionBlueprint<{
 export interface HomePageWidgetBlueprintParams {
   componentProps?: Record<string, unknown>;
   components: () => Promise<ComponentParts>;
-  description?: string;
+  description?: string | TranslationRefTuple<undefined>;
   layout?: CardLayout;
   name?: string;
   settings?: CardSettings;
-  title?: string;
+  title?: string | TranslationRefTuple<undefined>;
 }
 
 // @alpha

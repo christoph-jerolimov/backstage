@@ -18,6 +18,10 @@ import { lazy, ReactElement } from 'react';
 import {
   createExtensionBlueprint,
   ExtensionBoundary,
+  translationApiRef,
+  useTranslationRef,
+  type TranslationApi,
+  type TranslationRefTuple,
 } from '@backstage/frontend-plugin-api';
 import { attachComponentData } from '@backstage/core-plugin-api';
 import {
@@ -42,12 +46,14 @@ export interface HomePageWidgetBlueprintParams {
   name?: string;
   /**
    * Optional title displayed for the widget, used as the default card heading.
+   * Either a plain string or a message reference resolved using the translation API.
    */
-  title?: string;
+  title?: string | TranslationRefTuple<undefined>;
   /**
    * Optional description shown in the widget catalog when adding new cards.
+   * Either a plain string or a message reference resolved using the translation API.
    */
-  description?: string;
+  description?: string | TranslationRefTuple<undefined>;
   /**
    * Component parts rendered within the card.
    */
@@ -64,6 +70,43 @@ export interface HomePageWidgetBlueprintParams {
    * Default props forwarded to the rendered widget component.
    */
   componentProps?: Record<string, unknown>;
+}
+
+function resolveText(
+  value: string | TranslationRefTuple<undefined> | undefined,
+  translationApi: TranslationApi | undefined,
+  name: string,
+): string | undefined {
+  if (typeof value !== 'object') {
+    return value;
+  }
+  if (!translationApi) {
+    throw new Error(
+      `Translation API (core.translation) is required to resolve ${name} '${value.ref.id}:${value.key}'`,
+    );
+  }
+  return translationApi
+    .getTranslation<Record<string, string>>(value.ref)
+    .t(value.key);
+}
+
+/**
+ * Renders a translated title, keeping it up to date when the language changes.
+ */
+function TranslatedCard(
+  props: CardExtensionProps<Record<string, unknown>> &
+    ComponentParts & {
+      titleTranslation: TranslationRefTuple<undefined>;
+      isCustomizable: boolean;
+    },
+) {
+  const { titleTranslation, ...rest } = props;
+  const { t } = useTranslationRef(
+    titleTranslation.ref as Parameters<typeof useTranslationRef>[0],
+  );
+  return (
+    <CardExtension {...rest} title={rest.title || t(titleTranslation.key)} />
+  );
 }
 
 const DEFAULT_WIDGET_ATTACH_POINT = {
@@ -83,19 +126,39 @@ export const HomePageWidgetBlueprint = createExtensionBlueprint({
     widget: homePageWidgetDataRef,
   },
   output: [homePageWidgetDataRef],
-  *factory(params: HomePageWidgetBlueprintParams, { node }) {
+  *factory(params: HomePageWidgetBlueprintParams, { node, apis }) {
     const isCustomizable = params.settings?.schema !== undefined;
     const widgetName = params.name ?? node.spec.id;
+    const titleTranslation =
+      typeof params.title === 'object' ? params.title : undefined;
+    const translationApi =
+      typeof params.title === 'object' || typeof params.description === 'object'
+        ? apis.get(translationApiRef)
+        : undefined;
+    const title = resolveText(params.title, translationApi, 'title');
+    const description = resolveText(
+      params.description,
+      translationApi,
+      'description',
+    );
     const LazyCard = lazy(() =>
       params.components().then(parts => ({
-        default: (props: CardExtensionProps<Record<string, unknown>>) => (
-          <CardExtension
-            {...props}
-            {...parts}
-            title={props.title || params.title}
-            isCustomizable={isCustomizable}
-          />
-        ),
+        default: (props: CardExtensionProps<Record<string, unknown>>) =>
+          titleTranslation ? (
+            <TranslatedCard
+              {...props}
+              {...parts}
+              titleTranslation={titleTranslation}
+              isCustomizable={isCustomizable}
+            />
+          ) : (
+            <CardExtension
+              {...props}
+              {...parts}
+              title={props.title || title}
+              isCustomizable={isCustomizable}
+            />
+          ),
       })),
     );
 
@@ -108,8 +171,8 @@ export const HomePageWidgetBlueprint = createExtensionBlueprint({
     );
 
     attachComponentData(Widget, 'core.extensionName', widgetName);
-    attachComponentData(Widget, 'title', params.title);
-    attachComponentData(Widget, 'description', params.description);
+    attachComponentData(Widget, 'title', title);
+    attachComponentData(Widget, 'description', description);
     attachComponentData(Widget, 'home.widget.config', {
       layout: params.layout,
       settings: params.settings,
@@ -119,8 +182,8 @@ export const HomePageWidgetBlueprint = createExtensionBlueprint({
       node,
       component: <Widget {...(params.componentProps ?? {})} />,
       name: widgetName,
-      title: params.title,
-      description: params.description,
+      title,
+      description,
       layout: params.layout,
       settings: params.settings,
     });

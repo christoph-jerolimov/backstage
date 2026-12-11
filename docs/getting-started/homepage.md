@@ -319,6 +319,36 @@ export default createApp({
 });
 ```
 
+### Translated title and description
+
+The `title` and `description` can also be a message from a translation
+reference, so that they follow the language selected in the app:
+
+```ts
+import { createTranslationRef } from '@backstage/frontend-plugin-api';
+
+const myWidgetTranslationRef = createTranslationRef({
+  id: 'my-widget',
+  messages: {
+    title: 'My Custom Widget',
+    description: 'A short description shown in the Add Widget dialog',
+  },
+});
+
+const myWidget = HomePageWidgetBlueprint.make({
+  name: 'my-widget',
+  params: {
+    name: 'MyWidget',
+    title: myWidgetTranslationRef('title'),
+    description: myWidgetTranslationRef('description'),
+    components: () =>
+      import('./MyWidgetComponent').then(m => ({
+        Content: m.Content,
+      })),
+  },
+});
+```
+
 ### Widget with layout constraints
 
 Set minimum and maximum dimensions so the widget does not get too small or too
