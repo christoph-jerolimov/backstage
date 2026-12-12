@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-import Button from '@material-ui/core/Button';
-import Typography from '@material-ui/core/Typography';
-import { CodeSnippet, EmptyState } from '@backstage/core-components';
+import { CodeSnippet } from '@backstage/core-components';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { ButtonLink, Card, CardBody, Flex, Text } from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
 
 const EXAMPLE = `import { createPlugin } from '@backstage/core-plugin-api';
@@ -32,15 +31,19 @@ export const EmptyFlags = () => {
   const { t } = useTranslationRef(userSettingsTranslationRef);
 
   return (
-    <EmptyState
-      missing="content"
-      title={t('featureFlags.emptyFlags.title')}
-      description={t('featureFlags.emptyFlags.description')}
-      action={
-        <>
-          <Typography variant="body1">
+    <Card>
+      <CardBody>
+        <Flex direction="column" align="start" gap="4">
+          <Text as="h2" variant="title-small">
+            {t('featureFlags.emptyFlags.title')}
+          </Text>
+          <Text as="p" variant="body-medium" color="secondary">
+            {t('featureFlags.emptyFlags.description')}
+          </Text>
+          <Text as="p" variant="body-medium">
             {t('featureFlags.emptyFlags.action.title')}
-          </Typography>
+          </Text>
+          {/* There is no Backstage UI equivalent for code snippets yet */}
           <CodeSnippet
             text={EXAMPLE}
             language="typescript"
@@ -48,15 +51,14 @@ export const EmptyFlags = () => {
             highlightedNumbers={[6]}
             customStyle={{ background: 'inherit', fontSize: '115%' }}
           />
-          <Button
-            variant="contained"
-            color="primary"
+          <ButtonLink
+            variant="primary"
             href="https://backstage.io/docs/api/utility-apis"
           >
             {t('featureFlags.emptyFlags.action.readMoreButtonTitle')}
-          </Button>
-        </>
-      }
-    />
+          </ButtonLink>
+        </Flex>
+      </CardBody>
+    </Card>
   );
 };

@@ -14,15 +14,13 @@
  * limitations under the License.
  */
 
-import ListItem from '@material-ui/core/ListItem';
-import ListItemText from '@material-ui/core/ListItemText';
-import ListItemIcon from '@material-ui/core/ListItemIcon';
-import Switch from '@material-ui/core/Switch';
-import Tooltip from '@material-ui/core/Tooltip';
+import { useId } from 'react';
 import { FeatureFlag } from '@backstage/core-plugin-api';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { Flex, Switch, Text, Tooltip, TooltipTrigger } from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
 import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import styles from './FeatureFlags.module.css';
 
 type Props = {
   flag: FeatureFlag;
@@ -46,23 +44,33 @@ const getSecondaryText = (
 
 export const FlagItem = ({ flag, enabled, toggleHandler }: Props) => {
   const { t } = useTranslationRef(userSettingsTranslationRef);
+  const nameId = useId();
+  const descriptionId = useId();
 
   return (
-    <ListItem divider button onClick={() => toggleHandler(flag.name)}>
-      <ListItemIcon>
-        <Tooltip
-          placement="top"
-          arrow
-          title={
-            enabled
-              ? t('featureFlags.flagItem.title.disable')
-              : t('featureFlags.flagItem.title.enable')
-          }
-        >
-          <Switch color="primary" checked={enabled} name={flag.name} />
+    <li className={styles.item}>
+      <TooltipTrigger>
+        <Switch
+          name={flag.name}
+          isSelected={enabled}
+          onChange={() => toggleHandler(flag.name)}
+          aria-labelledby={nameId}
+          aria-describedby={descriptionId}
+        />
+        <Tooltip placement="top">
+          {enabled
+            ? t('featureFlags.flagItem.title.disable')
+            : t('featureFlags.flagItem.title.enable')}
         </Tooltip>
-      </ListItemIcon>
-      <ListItemText primary={flag.name} secondary={getSecondaryText(flag, t)} />
-    </ListItem>
+      </TooltipTrigger>
+      <Flex direction="column" gap="1">
+        <Text id={nameId} variant="body-medium" weight="bold">
+          {flag.name}
+        </Text>
+        <Text id={descriptionId} variant="body-small" color="secondary">
+          {getSecondaryText(flag, t)}
+        </Text>
+      </Flex>
+    </li>
   );
 };

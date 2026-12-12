@@ -14,12 +14,7 @@
  * limitations under the License.
  */
 
-import { useRef, useCallback, useState } from 'react';
-import List from '@material-ui/core/List';
-import TextField from '@material-ui/core/TextField';
-import IconButton from '@material-ui/core/IconButton';
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
+import { useCallback, useState } from 'react';
 import { EmptyFlags } from './EmptyFlags';
 import { FlagItem } from './FeatureFlagsItem';
 import {
@@ -29,10 +24,17 @@ import {
   FeatureFlagState,
   useApi,
 } from '@backstage/core-plugin-api';
-import { InfoCard } from '@backstage/core-components';
-import ClearIcon from '@material-ui/icons/Clear';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import {
+  Card,
+  CardBody,
+  CardHeader,
+  Flex,
+  SearchField,
+  Text,
+} from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
+import styles from './FeatureFlags.module.css';
 
 export const sortFlags = (
   flags: FeatureFlag[],
@@ -46,7 +48,6 @@ export const sortFlags = (
 /** @public */
 export const UserSettingsFeatureFlags = () => {
   const featureFlagsApi = useApi(featureFlagsApiRef);
-  const inputRef = useRef<HTMLElement>();
 
   const initialFeatureFlags = featureFlagsApi.getRegisteredFlags();
   const initialFeatureFlagsSorted = sortFlags(
@@ -86,67 +87,47 @@ export const UserSettingsFeatureFlags = () => {
     return <EmptyFlags />;
   }
 
-  const clearFilterInput = () => {
-    setFilterInput('');
-    inputRef?.current?.focus();
-  };
-
   const filteredFeatureFlags = featureFlags.filter(featureFlag => {
     const featureFlagName = featureFlag.name.toLowerCase();
     return featureFlagName.includes(filterInput.toLowerCase());
   });
 
-  const Header = () => (
-    <Grid container style={{ justifyContent: 'space-between' }}>
-      <Grid item xs={6} md={8}>
-        <Typography variant="h5">{t('featureFlags.title')}</Typography>
-        <Typography variant="subtitle1">
-          {t('featureFlags.description')}
-        </Typography>
-      </Grid>
-      {featureFlags.length >= 10 && (
-        <Grid item xs={6} md={4}>
-          <TextField
-            label={t('featureFlags.filterTitle')}
-            style={{ display: 'flex', justifyContent: 'flex-end' }}
-            inputRef={ref => ref && ref.focus()}
-            InputProps={{
-              ...(filterInput.length && {
-                endAdornment: (
-                  <IconButton
-                    aria-label={t('featureFlags.clearFilter')}
-                    onClick={clearFilterInput}
-                    edge="end"
-                  >
-                    <ClearIcon />
-                  </IconButton>
-                ),
-              }),
-            }}
-            onChange={e => setFilterInput(e.target.value)}
-            value={filterInput}
-          />
-        </Grid>
-      )}
-    </Grid>
-  );
-
   return (
-    <InfoCard title={<Header />}>
-      <List dense>
-        {filteredFeatureFlags.map(featureFlag => {
-          const enabled = Boolean(state[featureFlag.name]);
-
-          return (
+    <Card>
+      <CardHeader>
+        <Flex justify="between" align="center" gap="4">
+          <Flex direction="column" gap="1">
+            <Text as="h2" variant="title-small">
+              {t('featureFlags.title')}
+            </Text>
+            <Text as="p" variant="body-medium" color="secondary">
+              {t('featureFlags.description')}
+            </Text>
+          </Flex>
+          {featureFlags.length >= 10 && (
+            <SearchField
+              className={styles.filter}
+              aria-label={t('featureFlags.filterTitle')}
+              placeholder={t('featureFlags.filterTitle')}
+              autoFocus
+              value={filterInput}
+              onChange={setFilterInput}
+            />
+          )}
+        </Flex>
+      </CardHeader>
+      <CardBody>
+        <ul className={styles.list}>
+          {filteredFeatureFlags.map(featureFlag => (
             <FlagItem
               key={featureFlag.name}
               flag={featureFlag}
-              enabled={enabled}
+              enabled={Boolean(state[featureFlag.name])}
               toggleHandler={toggleFlag}
             />
-          );
-        })}
-      </List>
-    </InfoCard>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
   );
 };
