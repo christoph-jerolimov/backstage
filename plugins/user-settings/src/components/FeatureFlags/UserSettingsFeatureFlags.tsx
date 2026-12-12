@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useRef, useCallback, useState } from 'react';
+import { useRef, useCallback, useEffect, useState } from 'react';
 import List from '@material-ui/core/List';
 import TextField from '@material-ui/core/TextField';
 import IconButton from '@material-ui/core/IconButton';
@@ -31,8 +31,13 @@ import {
 } from '@backstage/core-plugin-api';
 import { InfoCard } from '@backstage/core-components';
 import ClearIcon from '@material-ui/icons/Clear';
-import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import {
+  dialogApiRef,
+  useApiHolder,
+  useTranslationRef,
+} from '@backstage/frontend-plugin-api';
 import { userSettingsTranslationRef } from '../../translation';
+import { FeatureFlagsReloadDialog } from './FeatureFlagsReloadDialog';
 
 export const sortFlags = (
   flags: FeatureFlag[],
@@ -47,6 +52,7 @@ export const sortFlags = (
 export const UserSettingsFeatureFlags = () => {
   const featureFlagsApi = useApi(featureFlagsApiRef);
   const inputRef = useRef<HTMLElement>();
+  const { t } = useTranslationRef(userSettingsTranslationRef);
 
   const initialFeatureFlags = featureFlagsApi.getRegisteredFlags();
   const initialFeatureFlagsSorted = sortFlags(
@@ -60,8 +66,47 @@ export const UserSettingsFeatureFlags = () => {
   );
 
   const [state, setState] = useState<Record<string, boolean>>(initialFlagState);
+
+  // Feature flags are typically only read when the app or a page is loaded, so
+  // when leaving this page with changed flags we recommend reloading. By then
+  // the navigation has already happened, which means that a reload brings the
+  // user to the page they navigated to.
+  const dialogApi = useApiHolder().get(dialogApiRef);
+  const flagStateOnMount = useRef(initialFlagState);
+  useEffect(() => {
+    const stateOnMount = flagStateOnMount.current;
+    return () => {
+      const changed = Object.entries(stateOnMount).some(
+        ([name, active]) => featureFlagsApi.isActive(name) !== active,
+      );
+      if (!changed) {
+        return;
+      }
+      if (dialogApi) {
+        dialogApi
+          .open<boolean>(FeatureFlagsReloadDialog)
+          .result()
+          .then(reload => {
+            if (reload) {
+              window.location.reload();
+            }
+          });
+      } else if (
+        // The dialog API is not available in the old frontend system
+        // eslint-disable-next-line no-alert
+        window.confirm(
+          `${t('featureFlags.reloadDialog.title')}\n\n${t(
+            'featureFlags.reloadDialog.description',
+          )}`,
+        )
+      ) {
+        window.location.reload();
+      }
+    };
+    // Only runs when the page is left, with the translations from mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [featureFlagsApi, dialogApi]);
   const [filterInput, setFilterInput] = useState<string>('');
-  const { t } = useTranslationRef(userSettingsTranslationRef);
 
   const toggleFlag = useCallback(
     (flagName: string) => {

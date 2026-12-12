@@ -104,6 +104,13 @@ export const userSettingsTranslationRef = createTranslationRef({
       },
       filterTitle: 'Filter',
       clearFilter: 'Clear filter',
+      reloadDialog: {
+        title: 'Reload to apply feature flags?',
+        description:
+          'You changed one or more feature flags. Reloading the page is recommended, since the changes may not take full effect until then.',
+        cancelButtonTitle: 'Not now',
+        reloadButtonTitle: 'Reload',
+      },
       flagItem: {
         title: {
           disable: 'Disable',

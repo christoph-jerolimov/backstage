@@ -176,6 +176,10 @@ export const userSettingsTranslationRef: TranslationRef<
     readonly 'featureFlags.emptyFlags.action.title': 'An example for how to add a feature flag is highlighted below:';
     readonly 'featureFlags.emptyFlags.action.readMoreButtonTitle': 'Read More';
     readonly 'featureFlags.emptyFlags.description': 'Feature Flags make it possible for plugins to register features in Backstage for users to opt into. You can use this to split out logic in your code for manual A/B testing, etc.';
+    readonly 'featureFlags.reloadDialog.title': 'Reload to apply feature flags?';
+    readonly 'featureFlags.reloadDialog.description': 'You changed one or more feature flags. Reloading the page is recommended, since the changes may not take full effect until then.';
+    readonly 'featureFlags.reloadDialog.cancelButtonTitle': 'Not now';
+    readonly 'featureFlags.reloadDialog.reloadButtonTitle': 'Reload';
     readonly 'featureFlags.flagItem.title.disable': 'Disable';
     readonly 'featureFlags.flagItem.title.enable': 'Enable';
     readonly 'featureFlags.flagItem.subtitle.registeredInApplication': 'Registered in the application';
@@ -186,10 +190,10 @@ export const userSettingsTranslationRef: TranslationRef<
     readonly 'themeToggle.select': 'Select {{theme}}';
     readonly 'themeToggle.title': 'Theme';
     readonly 'themeToggle.description': 'Change the theme mode';
+    readonly 'themeToggle.selectAuto': 'Select Auto Theme';
     readonly 'themeToggle.names.auto': 'Auto';
     readonly 'themeToggle.names.dark': 'Dark';
     readonly 'themeToggle.names.light': 'Light';
-    readonly 'themeToggle.selectAuto': 'Select Auto Theme';
     readonly 'signOutMenu.title': 'Sign Out';
     readonly 'signOutMenu.moreIconTitle': 'more';
     readonly 'pinToggle.title': 'Pin Sidebar';
@@ -206,10 +210,10 @@ export const userSettingsTranslationRef: TranslationRef<
     readonly 'emptyProviders.action.title': 'Open app-config.yaml and make the changes as highlighted below:';
     readonly 'emptyProviders.action.readMoreButtonTitle': 'Read More';
     readonly 'emptyProviders.description': 'You can add Authentication Providers to Backstage which allows you to use these providers to authenticate yourself.';
-    readonly 'providerSettingsItem.title.signOut': 'Sign out from {{title}}';
     readonly 'providerSettingsItem.title.signIn': 'Sign in to {{title}}';
-    readonly 'providerSettingsItem.buttonTitle.signOut': 'Sign out';
+    readonly 'providerSettingsItem.title.signOut': 'Sign out from {{title}}';
     readonly 'providerSettingsItem.buttonTitle.signIn': 'Sign in';
+    readonly 'providerSettingsItem.buttonTitle.signOut': 'Sign out';
     readonly 'authProviders.title': 'Available Providers';
     readonly 'defaultSettingsPage.tabsTitle.featureFlags': 'Feature Flags';
     readonly 'defaultSettingsPage.tabsTitle.authProviders': 'Authentication Providers';
