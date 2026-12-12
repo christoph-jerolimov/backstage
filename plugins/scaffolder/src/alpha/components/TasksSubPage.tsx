@@ -19,17 +19,73 @@ import { Content } from '@backstage/core-components';
 import { BreadcrumbEntry } from '@backstage/frontend-plugin-api';
 import { OngoingTaskBody } from '../../components/OngoingTask';
 import { ListTaskPageContent } from '../../components/ListTasksPage';
-import { ScaffolderTemplateOutputsComponent } from '@backstage/plugin-scaffolder-react/alpha';
+import { ScaffolderTemplateOutputsBlueprintParams } from '@backstage/plugin-scaffolder-react/alpha';
 import { useTaskEventStream } from '@backstage/plugin-scaffolder-react';
 
-type TemplateOutputsRegistration = {
-  component: ScaffolderTemplateOutputsComponent;
-  templateRefs: string[];
+/**
+ * Props for {@link ScaffolderTaskListContent}.
+ *
+ * @alpha
+ */
+export type ScaffolderTaskListContentProps = {
+  /**
+   * The owner filter that is selected when the list is first shown.
+   * Defaults to `owned`.
+   */
+  initiallySelectedFilter?: 'owned' | 'all';
 };
 
-function TaskDetailWithBreadcrumb(props: {
-  templateOutputsComponents?: TemplateOutputsRegistration[];
-}) {
+/**
+ * The list of scaffolder tasks, as shown at the index route of the
+ * `sub-page:scaffolder/tasks` extension.
+ *
+ * @remarks
+ *
+ * Use this component to keep the default task list when replacing the tasks
+ * sub-page with your own extension.
+ *
+ * @alpha
+ */
+export function ScaffolderTaskListContent(
+  props: ScaffolderTaskListContentProps,
+) {
+  return (
+    <Content>
+      <ListTaskPageContent {...props} />
+    </Content>
+  );
+}
+
+/**
+ * Props for {@link ScaffolderTaskDetailsContent}.
+ *
+ * @alpha
+ */
+export type ScaffolderTaskDetailsContentProps = {
+  /**
+   * Custom components for rendering the task output, each used for tasks
+   * created from one of the listed template entity refs. Tasks of all other
+   * templates use the default output rendering.
+   */
+  templateOutputsComponents?: ScaffolderTemplateOutputsBlueprintParams[];
+};
+
+/**
+ * The details of a single scaffolder task, as shown at the `:taskId` route of
+ * the `sub-page:scaffolder/tasks` extension.
+ *
+ * @remarks
+ *
+ * Use this component to keep the default task details view when replacing the
+ * tasks sub-page with your own extension. It reads the task ID from the
+ * `taskId` route parameter, so it must be rendered in a route with a `:taskId`
+ * path segment.
+ *
+ * @alpha
+ */
+export function ScaffolderTaskDetailsContent(
+  props: ScaffolderTaskDetailsContentProps,
+) {
   const { taskId } = useParams<{ taskId: string }>();
   const taskStream = useTaskEventStream(taskId!);
   const templateRef = taskStream.task?.spec.templateInfo?.entityRef;
@@ -55,23 +111,14 @@ function TaskDetailWithBreadcrumb(props: {
  *
  * @internal
  */
-export function TasksSubPage(props: {
-  templateOutputsComponents?: TemplateOutputsRegistration[];
-}) {
+export function TasksSubPage(props: ScaffolderTaskDetailsContentProps) {
   return (
     <Routes>
-      <Route
-        index
-        element={
-          <Content>
-            <ListTaskPageContent />
-          </Content>
-        }
-      />
+      <Route index element={<ScaffolderTaskListContent />} />
       <Route
         path=":taskId"
         element={
-          <TaskDetailWithBreadcrumb
+          <ScaffolderTaskDetailsContent
             templateOutputsComponents={props.templateOutputsComponents}
           />
         }

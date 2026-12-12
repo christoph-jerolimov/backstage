@@ -14,6 +14,10 @@
  * limitations under the License.
  */
 export {
+  ScaffolderTaskListContent,
+  ScaffolderTaskDetailsContent,
+  type ScaffolderTaskListContentProps,
+  type ScaffolderTaskDetailsContentProps,
   type FormProps,
   type TemplateListPageProps,
   type TemplateWizardPageProps,

@@ -18,6 +18,12 @@ export type {
   ScaffolderTemplateEditorClassKey,
   ScaffolderTemplateFormPreviewerClassKey,
 } from './TemplateEditorPage';
+export {
+  ScaffolderTaskListContent,
+  ScaffolderTaskDetailsContent,
+  type ScaffolderTaskListContentProps,
+  type ScaffolderTaskDetailsContentProps,
+} from './TasksSubPage';
 export * from './TemplateListPage';
 export * from './TemplateWizardPage';
 export * from './types';

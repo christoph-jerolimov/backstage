@@ -386,6 +386,60 @@ binding the template to `onSelected`, so the card just calls
 `packages/app/src/modules/BuiTemplateCard.tsx` shows a Backstage UI (BUI)
 implementation you can use as a starting point.
 
+## Customizing the tasks page in the new frontend system
+
+The `sub-page:scaffolder/tasks` extension renders both the task list and the
+details view of a single task. To replace only one of the two, install your own
+`tasks` sub-page and reuse the default implementation of the other view, which
+is available as `ScaffolderTaskListContent` and `ScaffolderTaskDetailsContent`
+from `@backstage/plugin-scaffolder/alpha`.
+
+The following module replaces the task list and keeps the default task details
+view:
+
+```tsx title="packages/app/src/modules/scaffolderTasks.tsx"
+import { Route, Routes } from 'react-router-dom';
+import {
+  createFrontendModule,
+  SubPageBlueprint,
+} from '@backstage/frontend-plugin-api';
+
+const tasksSubPage = SubPageBlueprint.make({
+  name: 'tasks',
+  params: {
+    path: 'tasks',
+    title: 'Tasks',
+    loader: async () => {
+      const { ScaffolderTaskDetailsContent } = await import(
+        '@backstage/plugin-scaffolder/alpha'
+      );
+      const { CustomTaskList } = await import('./CustomTaskList');
+      return (
+        <Routes>
+          <Route index element={<CustomTaskList />} />
+          <Route path=":taskId" element={<ScaffolderTaskDetailsContent />} />
+        </Routes>
+      );
+    },
+  },
+});
+
+export default createFrontendModule({
+  pluginId: 'scaffolder',
+  extensions: [tasksSubPage],
+});
+```
+
+`ScaffolderTaskDetailsContent` reads the task ID from the `taskId` route
+parameter, so render it in a route with a `:taskId` path segment. To keep the
+default details view and replace the list instead, render
+`ScaffolderTaskListContent` at the index route and your own component at the
+`:taskId` route.
+
+A sub-page created this way doesn't accept custom template output extensions.
+If you use them, pass the output components to `ScaffolderTaskDetailsContent`
+through its `templateOutputsComponents` prop.
+
 ## Featuring templates on the homepage (requires the new frontend system)
 
 The scaffolder plugin provides a homepage widget that promotes a curated set of templates.
