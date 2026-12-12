@@ -16,7 +16,14 @@
 
 import { FeatureFlag } from '@backstage/core-plugin-api';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
-import { ListRow, Switch, Tooltip, TooltipTrigger } from '@backstage/ui';
+import {
+  Flex,
+  ListRow,
+  Switch,
+  Text,
+  Tooltip,
+  TooltipTrigger,
+} from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
 import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
 
@@ -47,9 +54,9 @@ export const FlagItem = ({ flag, enabled, toggleHandler }: Props) => {
     <ListRow
       id={flag.name}
       textValue={flag.name}
-      description={getSecondaryText(flag, t)}
       onAction={() => toggleHandler(flag.name)}
-      customActions={
+    >
+      <Flex align="center" gap="3">
         <TooltipTrigger>
           <Switch
             name={flag.name}
@@ -63,9 +70,13 @@ export const FlagItem = ({ flag, enabled, toggleHandler }: Props) => {
               : t('featureFlags.flagItem.title.enable')}
           </Tooltip>
         </TooltipTrigger>
-      }
-    >
-      {flag.name}
+        <Flex direction="column" gap="1">
+          <Text variant="body-medium">{flag.name}</Text>
+          <Text variant="body-small" color="secondary">
+            {getSecondaryText(flag, t)}
+          </Text>
+        </Flex>
+      </Flex>
     </ListRow>
   );
 };
