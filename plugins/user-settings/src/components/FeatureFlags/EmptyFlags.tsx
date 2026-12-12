@@ -16,7 +16,14 @@
 
 import { CodeSnippet } from '@backstage/core-components';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
-import { ButtonLink, Card, CardBody, Flex, Text } from '@backstage/ui';
+import {
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  Flex,
+  Text,
+} from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
 
 const EXAMPLE = `import { createPlugin } from '@backstage/core-plugin-api';
@@ -32,11 +39,13 @@ export const EmptyFlags = () => {
 
   return (
     <Card>
+      <CardHeader>
+        <Text as="h2" variant="title-small">
+          {t('featureFlags.emptyFlags.title')}
+        </Text>
+      </CardHeader>
       <CardBody>
         <Flex direction="column" align="start" gap="4">
-          <Text as="h2" variant="title-small">
-            {t('featureFlags.emptyFlags.title')}
-          </Text>
           <Text as="p" variant="body-medium" color="secondary">
             {t('featureFlags.emptyFlags.description')}
           </Text>
