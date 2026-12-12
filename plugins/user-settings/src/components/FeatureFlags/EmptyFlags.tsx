@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-import { CodeSnippet } from '@backstage/core-components';
+import { CodeSnippet, EmptyState } from '@backstage/core-components';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
-import { ButtonLink, Card, CardBody, Header, Flex, Text } from '@backstage/ui';
+import { ButtonLink, Text } from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
 
 const EXAMPLE = `import { createPlugin } from '@backstage/core-plugin-api';
@@ -31,34 +31,30 @@ export const EmptyFlags = () => {
   const { t } = useTranslationRef(userSettingsTranslationRef);
 
   return (
-    <>
-      <Header
-        title={t('featureFlags.emptyFlags.title')}
-        description={t('featureFlags.emptyFlags.description')}
-      />
-      <Card>
-        <CardBody>
-          <Flex direction="column" align="start" gap="4">
-            <Text as="p" variant="body-medium">
-              {t('featureFlags.emptyFlags.action.title')}
-            </Text>
-            {/* There is no Backstage UI equivalent for code snippets yet */}
-            <CodeSnippet
-              text={EXAMPLE}
-              language="typescript"
-              showLineNumbers
-              highlightedNumbers={[6]}
-              customStyle={{ background: 'inherit', fontSize: '115%' }}
-            />
-            <ButtonLink
-              variant="primary"
-              href="https://backstage.io/docs/api/utility-apis"
-            >
-              {t('featureFlags.emptyFlags.action.readMoreButtonTitle')}
-            </ButtonLink>
-          </Flex>
-        </CardBody>
-      </Card>
-    </>
+    <EmptyState
+      missing="content"
+      title={t('featureFlags.emptyFlags.title')}
+      description={t('featureFlags.emptyFlags.description')}
+      action={
+        <>
+          <Text as="p" variant="body-medium">
+            {t('featureFlags.emptyFlags.action.title')}
+          </Text>
+          <CodeSnippet
+            text={EXAMPLE}
+            language="typescript"
+            showLineNumbers
+            highlightedNumbers={[6]}
+            customStyle={{ background: 'inherit', fontSize: '115%' }}
+          />
+          <ButtonLink
+            variant="primary"
+            href="https://backstage.io/docs/api/utility-apis"
+          >
+            {t('featureFlags.emptyFlags.action.readMoreButtonTitle')}
+          </ButtonLink>
+        </>
+      }
+    />
   );
 };
