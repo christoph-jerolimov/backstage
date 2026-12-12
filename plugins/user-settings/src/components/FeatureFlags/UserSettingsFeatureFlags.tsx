@@ -26,15 +26,16 @@ import {
 } from '@backstage/core-plugin-api';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
+  Box,
   Card,
   CardBody,
   CardHeader,
   Flex,
+  List,
   SearchField,
   Text,
 } from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
-import styles from './FeatureFlags.module.css';
 
 export const sortFlags = (
   flags: FeatureFlag[],
@@ -105,19 +106,19 @@ export const UserSettingsFeatureFlags = () => {
             </Text>
           </Flex>
           {featureFlags.length >= 10 && (
-            <div className={styles.filter}>
+            <Box width="20rem" maxWidth="50%">
               <SearchField
                 aria-label={t('featureFlags.filterTitle')}
                 placeholder={t('featureFlags.filterTitle')}
                 value={filterInput}
                 onChange={setFilterInput}
               />
-            </div>
+            </Box>
           )}
         </Flex>
       </CardHeader>
       <CardBody>
-        <ul className={styles.list}>
+        <List aria-label={t('featureFlags.title')}>
           {filteredFeatureFlags.map(featureFlag => (
             <FlagItem
               key={featureFlag.name}
@@ -126,7 +127,7 @@ export const UserSettingsFeatureFlags = () => {
               toggleHandler={toggleFlag}
             />
           ))}
-        </ul>
+        </List>
       </CardBody>
     </Card>
   );

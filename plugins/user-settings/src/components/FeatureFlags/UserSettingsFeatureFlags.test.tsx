@@ -73,19 +73,17 @@ describe('<UserSettingsFeatureFlags />', () => {
     expect(switches).toHaveLength(11);
     expect(switches[0]).toHaveAccessibleName('flag-from-app');
     expect(switches[0]).toBeChecked();
-    expect(switches[0]).toHaveAccessibleDescription(
-      'Registered in the application',
-    );
 
-    const described = screen.getByRole('switch', {
-      name: 'flag-with-description',
-    });
-    expect(described).toHaveAccessibleDescription('Hello');
+    const rows = screen.getAllByRole('row');
+    expect(rows).toHaveLength(11);
+    expect(rows[0]).toHaveTextContent('Registered in the application');
+    expect(
+      screen.getByRole('row', { name: /flag-with-description/ }),
+    ).toHaveTextContent('Hello');
 
+    const fromPluginRow = screen.getByRole('row', { name: /flag-from-plugin/ });
+    expect(fromPluginRow).toHaveTextContent('Registered in catalog plugin');
     const fromPlugin = screen.getByRole('switch', { name: 'flag-from-plugin' });
-    expect(fromPlugin).toHaveAccessibleDescription(
-      'Registered in catalog plugin',
-    );
     expect(fromPlugin).not.toBeChecked();
 
     await userEvent.click(fromPlugin);
@@ -95,7 +93,8 @@ describe('<UserSettingsFeatureFlags />', () => {
     });
     expect(fromPlugin).toBeChecked();
 
-    await userEvent.click(fromPlugin);
+    // Clicking anywhere on the row toggles the flag as well
+    await userEvent.click(screen.getByText('Registered in catalog plugin'));
     expect(api.save).toHaveBeenLastCalledWith({
       states: { 'flag-from-plugin': FeatureFlagState.None },
       merge: true,

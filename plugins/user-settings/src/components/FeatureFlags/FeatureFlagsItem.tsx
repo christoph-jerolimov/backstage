@@ -14,13 +14,11 @@
  * limitations under the License.
  */
 
-import { useId } from 'react';
 import { FeatureFlag } from '@backstage/core-plugin-api';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
-import { Flex, Switch, Text, Tooltip, TooltipTrigger } from '@backstage/ui';
+import { ListRow, Switch, Tooltip, TooltipTrigger } from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
 import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
-import styles from './FeatureFlags.module.css';
 
 type Props = {
   flag: FeatureFlag;
@@ -44,33 +42,30 @@ const getSecondaryText = (
 
 export const FlagItem = ({ flag, enabled, toggleHandler }: Props) => {
   const { t } = useTranslationRef(userSettingsTranslationRef);
-  const nameId = useId();
-  const descriptionId = useId();
 
   return (
-    <li className={styles.item}>
-      <TooltipTrigger>
-        <Switch
-          name={flag.name}
-          isSelected={enabled}
-          onChange={() => toggleHandler(flag.name)}
-          aria-labelledby={nameId}
-          aria-describedby={descriptionId}
-        />
-        <Tooltip placement="top">
-          {enabled
-            ? t('featureFlags.flagItem.title.disable')
-            : t('featureFlags.flagItem.title.enable')}
-        </Tooltip>
-      </TooltipTrigger>
-      <Flex direction="column" gap="1">
-        <Text id={nameId} variant="body-medium" weight="bold">
-          {flag.name}
-        </Text>
-        <Text id={descriptionId} variant="body-small" color="secondary">
-          {getSecondaryText(flag, t)}
-        </Text>
-      </Flex>
-    </li>
+    <ListRow
+      id={flag.name}
+      textValue={flag.name}
+      description={getSecondaryText(flag, t)}
+      onAction={() => toggleHandler(flag.name)}
+      customActions={
+        <TooltipTrigger>
+          <Switch
+            name={flag.name}
+            aria-label={flag.name}
+            isSelected={enabled}
+            onChange={() => toggleHandler(flag.name)}
+          />
+          <Tooltip placement="top">
+            {enabled
+              ? t('featureFlags.flagItem.title.disable')
+              : t('featureFlags.flagItem.title.enable')}
+          </Tooltip>
+        </TooltipTrigger>
+      }
+    >
+      {flag.name}
+    </ListRow>
   );
 };
