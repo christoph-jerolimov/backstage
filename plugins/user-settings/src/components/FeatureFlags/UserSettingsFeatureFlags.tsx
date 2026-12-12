@@ -33,6 +33,7 @@ import { InfoCard } from '@backstage/core-components';
 import ClearIcon from '@material-ui/icons/Clear';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { userSettingsTranslationRef } from '../../translation';
+import { useReloadPromptOnLeave } from './useReloadPromptOnLeave';
 
 export const sortFlags = (
   flags: FeatureFlag[],
@@ -62,6 +63,8 @@ export const UserSettingsFeatureFlags = () => {
   const [state, setState] = useState<Record<string, boolean>>(initialFlagState);
   const [filterInput, setFilterInput] = useState<string>('');
   const { t } = useTranslationRef(userSettingsTranslationRef);
+
+  useReloadPromptOnLeave(initialFlagState);
 
   const toggleFlag = useCallback(
     (flagName: string) => {

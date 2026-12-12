@@ -114,6 +114,13 @@ export const userSettingsTranslationRef = createTranslationRef({
           registeredInPlugin: 'Registered in {{pluginId}} plugin',
         },
       },
+      reloadDialog: {
+        title: 'Reload the page?',
+        description:
+          'You changed one or more feature flags. Reloading the page is recommended to make sure that the changes are applied everywhere.',
+        reloadButtonTitle: 'Reload',
+        dismissButtonTitle: 'Not now',
+      },
     },
     settingsLayout: {
       title: 'Settings',
