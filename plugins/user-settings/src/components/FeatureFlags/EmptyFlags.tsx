@@ -44,7 +44,7 @@ export const EmptyFlags = () => {
             text={EXAMPLE}
             language="typescript"
             showLineNumbers
-            highlightedNumbers={[6]}
+            highlightedNumbers={[5]}
             customStyle={{ background: 'inherit', fontSize: '115%' }}
           />
           <ButtonLink
