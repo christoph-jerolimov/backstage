@@ -25,16 +25,7 @@ import {
   useApi,
 } from '@backstage/core-plugin-api';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
-import {
-  Box,
-  Card,
-  CardBody,
-  CardHeader,
-  Flex,
-  List,
-  SearchField,
-  Text,
-} from '@backstage/ui';
+import { Card, CardBody, List, Header, SearchField } from '@backstage/ui';
 import { userSettingsTranslationRef } from '../../translation';
 
 export const sortFlags = (
@@ -94,41 +85,35 @@ export const UserSettingsFeatureFlags = () => {
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <Flex justify="between" align="center" gap="4">
-          <Flex direction="column" gap="1">
-            <Text as="h2" variant="title-small">
-              {t('featureFlags.title')}
-            </Text>
-            <Text as="p" variant="body-medium" color="secondary">
-              {t('featureFlags.description')}
-            </Text>
-          </Flex>
-          {featureFlags.length >= 10 && (
-            <Box width="20rem" maxWidth="50%">
-              <SearchField
-                aria-label={t('featureFlags.filterTitle')}
-                placeholder={t('featureFlags.filterTitle')}
-                value={filterInput}
-                onChange={setFilterInput}
-              />
-            </Box>
-          )}
-        </Flex>
-      </CardHeader>
-      <CardBody>
-        <List aria-label={t('featureFlags.title')}>
-          {filteredFeatureFlags.map(featureFlag => (
-            <FlagItem
-              key={featureFlag.name}
-              flag={featureFlag}
-              enabled={Boolean(state[featureFlag.name])}
-              toggleHandler={toggleFlag}
+    <>
+      <Header
+        title={t('featureFlags.title')}
+        description={t('featureFlags.description')}
+        customActions={
+          featureFlags.length >= 10 && (
+            <SearchField
+              aria-label={t('featureFlags.filterTitle')}
+              placeholder={t('featureFlags.filterTitle')}
+              value={filterInput}
+              onChange={setFilterInput}
             />
-          ))}
-        </List>
-      </CardBody>
-    </Card>
+          )
+        }
+      />
+      <Card>
+        <CardBody>
+          <List aria-label={t('featureFlags.title')}>
+            {filteredFeatureFlags.map(featureFlag => (
+              <FlagItem
+                key={featureFlag.name}
+                flag={featureFlag}
+                enabled={Boolean(state[featureFlag.name])}
+                toggleHandler={toggleFlag}
+              />
+            ))}
+          </List>
+        </CardBody>
+      </Card>
+    </>
   );
 };
