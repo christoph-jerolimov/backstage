@@ -32,6 +32,8 @@ import {
 import { DefaultStarredEntitiesApi } from '@backstage/plugin-catalog';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { ScaffolderTemplateFilterBlueprint } from '@backstage/plugin-scaffolder-react/alpha';
+import { scaffolderApiRef } from '@backstage/plugin-scaffolder-react';
+import { formDecoratorsApiRef } from './api/ref';
 
 describe('scaffolder extensions', () => {
   describe('sub-page:scaffolder/templates', () => {
@@ -241,5 +243,70 @@ describe('scaffolder extensions', () => {
       expect(screen.queryByText('template-hidden')).not.toBeInTheDocument();
       expect(screen.queryByText('template-wip')).not.toBeInTheDocument();
     });
+
+    it.each([
+      [undefined, true],
+      [false, true],
+      [true, false],
+    ])(
+      'renders the template form with the configured theme (enableBackstageUi: %j)',
+      async (enableBackstageUi, expectMui) => {
+        const tester = createExtensionTester(
+          Object.assign(
+            { namespace: 'scaffolder' },
+            scaffolderTemplatesSubPage,
+          ),
+          {
+            config:
+              enableBackstageUi === undefined ? {} : { enableBackstageUi },
+          },
+        );
+
+        await renderInTestApp(
+          <TestApiProvider
+            apis={[
+              [catalogApiRef, catalogApiMock()],
+              [permissionApiRef, mockApis.permission()],
+              [
+                formDecoratorsApiRef,
+                { getFormDecorators: async () => [] },
+              ],
+              [
+                scaffolderApiRef,
+                {
+                  getTemplateParameterSchema: async () => ({
+                    title: 'Test template',
+                    steps: [
+                      {
+                        title: 'Step 1',
+                        schema: {
+                          properties: {
+                            name: { type: 'string', title: 'Name' },
+                          },
+                        },
+                      },
+                    ],
+                  }),
+                },
+              ],
+            ]}
+          >
+            {tester.reactElement()}
+          </TestApiProvider>,
+          {
+            routeEntries: ['/default/test'],
+            mountedRoutes: {
+              '/templates/': rootRouteRef,
+              '/catalog/:namespace/:kind/:name': entityRouteRef,
+            },
+          },
+        );
+
+        const input = await screen.findByRole('textbox', { name: /Name/ });
+        expect(input.closest('[class*="MuiTextField"]') !== null).toBe(
+          expectMui,
+        );
+      },
+    );
   });
 });
