@@ -14,3 +14,27 @@
  * limitations under the License.
  */
 
+@layer components {
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--bui-space-4);
+    padding-block: var(--bui-space-3);
+    border-bottom: 1px solid var(--bui-border-1);
+  }
+
+  .item:last-child {
+    border-bottom: none;
+  }
+
+  .filter {
+    flex: 0 1 20rem;
+    min-width: 0;
+  }
+}

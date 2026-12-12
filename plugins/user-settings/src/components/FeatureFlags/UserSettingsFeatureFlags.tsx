@@ -105,14 +105,14 @@ export const UserSettingsFeatureFlags = () => {
             </Text>
           </Flex>
           {featureFlags.length >= 10 && (
-            <SearchField
-              className={styles.filter}
-              aria-label={t('featureFlags.filterTitle')}
-              placeholder={t('featureFlags.filterTitle')}
-              autoFocus
-              value={filterInput}
-              onChange={setFilterInput}
-            />
+            <div className={styles.filter}>
+              <SearchField
+                aria-label={t('featureFlags.filterTitle')}
+                placeholder={t('featureFlags.filterTitle')}
+                value={filterInput}
+                onChange={setFilterInput}
+              />
+            </div>
           )}
         </Flex>
       </CardHeader>
