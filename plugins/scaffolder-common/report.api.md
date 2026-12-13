@@ -5,7 +5,7 @@
 ```ts
 import { Entity } from '@backstage/catalog-model';
 import type { EntityMeta } from '@backstage/catalog-model';
-import type { JsonArray } from '@backstage/types';
+import { JsonArray } from '@backstage/types';
 import { JsonObject } from '@backstage/types';
 import type { JSONSchema7 } from 'json-schema';
 import { JsonValue } from '@backstage/types';
@@ -384,7 +384,7 @@ export interface TaskSpecV1beta3 {
 // @public
 export interface TaskStep {
   action: string;
-  each?: string | JsonArray;
+  each?: string | JsonArray | JsonObject;
   id: string;
   if?: string | boolean;
   input?: JsonObject;
@@ -397,6 +397,7 @@ export interface TemplateEntityStepV1beta3 extends JsonObject {
   'backstage:permissions'?: TemplatePermissionsV1beta3;
   // (undocumented)
   action: string;
+  each?: string | JsonArray | JsonObject;
   // (undocumented)
   id?: string;
   // (undocumented)

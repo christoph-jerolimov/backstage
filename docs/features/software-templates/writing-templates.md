@@ -799,8 +799,79 @@ By default we ship some [built in actions](./builtin-actions.md) that you can
 take a look at, or you can
 [create your own custom actions](./writing-custom-actions.md).
 
-The `each` value must resolve to an array or object. The current iteration value
-is available in the `${{ each }}` input.
+Steps run one at a time, in the order that they are listed. Two optional fields
+change that flow: [`if`](#skipping-steps-with-if) skips a step, and
+[`each`](#repeating-a-step-with-each) runs a step several times. If a step fails,
+the remaining steps are skipped, unless they use a
+[status check function](#status-check-functions---always-and-failure).
+
+### Skipping steps with `if`
+
+Use `if` to run a step only when a condition is met. The value is either a
+boolean or a templated string:
+
+```yaml
+steps:
+  - id: publish
+    name: Publish
+    action: publish:github
+    if: ${{ parameters.createRepository }}
+    input:
+      repoUrl: ${{ parameters.repoUrl }}
+
+  - id: register
+    name: Register
+    action: catalog:register
+    if: ${{ steps.publish.output.repoContentsUrl and parameters.environment !== 'sandbox' }}
+    input:
+      repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+      catalogInfoPath: /catalog-info.yaml
+```
+
+The step is skipped when the condition results in `false`, `null`, `0`, an
+empty string, an empty array, or no value at all. Any other result runs the
+step. A step without `if` always runs, as long as no earlier step has failed.
+
+Keep the following in mind when you write conditions:
+
+- The condition is evaluated right before the step runs. It can use
+  `parameters`, `user`, and the outputs of earlier steps, in the same way as
+  `input`.
+- The type of the result matters. A non-empty string such as `'false'` runs the
+  step. See [How step values are typed](#how-step-values-are-typed) for how
+  expressions keep or lose their type.
+- A skipped step is marked as skipped in the task log and has no output. An
+  input in a later step that only refers to an output of a skipped step, such as
+  `${{ steps.publish.output.remoteUrl }}`, is left out, as if it wasn't set.
+- Feature flags can't be used in `if`. See
+  [Remove sections or fields based on feature flags](#remove-sections-or-fields-based-on-feature-flags)
+  for an alternative.
+
+Entries in `output.links` and `output.text` support the same `if` syntax, see
+[Outputs](#outputs).
+
+### Repeating a step with `each`
+
+Use `each` to run the same step once for every item of a list. The value is
+either a templated string that results in an array or object, or an array or
+object that is written directly in the template:
+
+```yaml
+steps:
+  - id: createEnvironments
+    name: Create environments
+    action: environment:create
+    each: ${{ parameters.environments }}
+    input:
+      name: ${{ each.value }}
+```
+
+In `input` and `if` of the step, `each` refers to the current item:
+
+| `each` resolves to | `each.key`                         | `each.value`       |
+| ------------------ | ---------------------------------- | ------------------ |
+| An array           | The index of the item, as a string | The item           |
+| An object          | The property name                  | The property value |
 
 Examples:
 
@@ -819,7 +890,64 @@ input:
     count: ${{ each.value.count }}
 ```
 
-When `each` is used, the outputs of a repeated step are returned as an array of outputs from each iteration.
+```yaml
+each:
+  staging: 1
+  production: 3
+input:
+  values:
+    environment: ${{ each.key }}
+    replicas: ${{ each.value }}
+```
+
+A step with `each` behaves as follows:
+
+- The iterations run one after another, in the order of the array items or
+  object properties. They don't run in parallel.
+- The step fails before any iteration runs if `each` doesn't result in an array
+  or object, or if the input of any iteration doesn't match the input schema of
+  the action.
+- An empty array or object results in a step that completes without running the
+  action.
+- If one iteration fails, the remaining iterations don't run and the step
+  fails.
+- With [task recovery](./configuration.md#task-recovery), the step is recorded
+  as completed once all iterations are done. If the task is interrupted during
+  the step, all iterations run again when the task is recovered.
+
+#### Collecting the outputs of a repeated step
+
+Each output of a repeated step is an array with one entry per iteration, in
+the order that the iterations ran. For example, if the action in the
+`createEnvironments` step above outputs a `url`, a later step gets all of them
+with `${{ steps.createEnvironments.output.url }}`:
+
+```yaml
+- id: logEnvironments
+  name: Log environments
+  action: debug:log
+  input:
+    message: 'Created ${{ steps.createEnvironments.output.url | join(", ") }}'
+```
+
+#### Combining `each` and `if`
+
+When a step has both `each` and `if`, the condition is evaluated for every
+iteration and can refer to `each`. Iterations where the condition isn't met are
+skipped, and don't add an entry to the output arrays:
+
+```yaml
+- id: createEnvironments
+  name: Create environments
+  action: environment:create
+  each: ${{ parameters.environments }}
+  if: ${{ each.value.enabled }}
+  input:
+    name: ${{ each.value.name }}
+```
+
+You can also use secrets in the items of `each`, see
+[Using Secrets](#using-secrets).
 
 ### Status Check Functions - `always()` and `failure()`
 
@@ -835,6 +963,54 @@ Status check functions give you control over which steps run even after a failur
 These functions must be used as template expressions such as `${{ always() }}` or `${{ failure() }}`.
 
 After a step has failed, the scaffolder only attempts later steps whose `if` expression invokes one of these status check functions.
+
+#### What happens after a step fails
+
+- Steps without a status check function in their `if` are marked as skipped.
+  This includes steps without `if`, and steps with a condition that is otherwise
+  true.
+- The task ends as failed, even if all steps that ran afterwards succeeded. The
+  error of the first failed step is reported as the error of the task.
+- If a step that runs after the failure fails as well, the scaffolder logs its
+  error and continues with the remaining steps that use a status check function.
+- A failed step has no output. Steps that run after the failure can use
+  `parameters` and the outputs of steps that completed earlier.
+- The task `output` isn't returned for a failed task, so use a step to report
+  anything that users need to know about the cleanup.
+
+When no step has failed, `always()` is `true` and `failure()` is `false`, so a
+step with `if: ${{ failure() }}` is skipped like any other step with an unmet
+condition.
+
+#### Combining status checks with other conditions
+
+You can combine a status check function with other conditions. Call the status
+check function first: the rest of an `and` or `or` expression isn't evaluated
+when the first part already decides the result, and a step is only attempted
+after a failure if its status check function is called.
+
+```yaml
+steps:
+  # Runs after a failure, if the user asked for a cleanup
+  - id: cleanup-repo
+    name: Delete Repository
+    action: github:repo:delete
+    if: ${{ failure() and parameters.cleanupOnFailure }}
+    input:
+      repoUrl: ${{ parameters.repoUrl }}
+
+  # Never runs after a failure when notify is true, because failure() isn't called
+  - id: notify
+    name: Notify
+    action: debug:log
+    if: ${{ parameters.notify or failure() }}
+    input:
+      message: 'Scaffolder run completed'
+```
+
+In a step with [`each`](#repeating-a-step-with-each), the condition is evaluated
+for every iteration, so `if: ${{ failure() and each.value.cleanup }}` only runs
+the iterations that need a cleanup.
 
 #### Usage
 
