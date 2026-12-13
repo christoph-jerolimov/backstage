@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import Grid from '@material-ui/core/Grid';
+import { Grid } from '@backstage/ui';
 import { UserSettingsProfileCard } from './UserSettingsProfileCard';
 import { UserSettingsAppearanceCard } from './UserSettingsAppearanceCard';
 import { UserSettingsIdentityCard } from './UserSettingsIdentityCard';
@@ -22,16 +22,12 @@ import { UserSettingsIdentityCard } from './UserSettingsIdentityCard';
 /** @public */
 export const UserSettingsGeneral = () => {
   return (
-    <Grid container direction="row" spacing={3}>
-      <Grid item xs={12} md={6}>
-        <UserSettingsProfileCard />
-      </Grid>
-      <Grid item xs={12} md={6}>
-        <UserSettingsAppearanceCard />
-      </Grid>
-      <Grid item xs={12} md={6}>
-        <UserSettingsIdentityCard />
-      </Grid>
-    </Grid>
+    // The cards are direct children of the grid, so that each one fills the
+    // height of its grid cell
+    <Grid.Root columns={{ initial: '1', md: '2' }} gap="6">
+      <UserSettingsProfileCard />
+      <UserSettingsAppearanceCard />
+      <UserSettingsIdentityCard />
+    </Grid.Root>
   );
 };

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { Fragment } from 'react';
 import { Grid } from '@backstage/ui';
 
 /**
@@ -22,9 +23,11 @@ import { Grid } from '@backstage/ui';
  */
 export const UserSettingsGeneralCards = (props: { cards: JSX.Element[] }) => {
   return (
+    // The cards are direct children of the grid, so that each one fills the
+    // height of its grid cell
     <Grid.Root columns={{ initial: '1', md: '2' }} gap="6">
       {props.cards.map((card, index) => (
-        <Grid.Item key={index}>{card}</Grid.Item>
+        <Fragment key={index}>{card}</Fragment>
       ))}
     </Grid.Root>
   );
