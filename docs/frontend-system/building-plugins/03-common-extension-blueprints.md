@@ -125,3 +125,28 @@ These are the [extension blueprints](../architecture/23-extension-blueprints.md)
 ### SearchResultListItem - [Example](https://github.com/backstage/backstage/blob/8cb9a85596a5417a004811ffa429527b17ce9b72/plugins/catalog/src/alpha/searchResultItems.tsx#L19-L27)
 
 Creates search result list items for different types of search results, to be displayed in search result lists. Exported as `SearchResultListItemBlueprint`.
+
+## Extension blueprints in `@backstage/plugin-user-settings-react/alpha`
+
+These are the [extension blueprints](../architecture/23-extension-blueprints.md) provided by the User Settings plugin.
+
+### UserSettingsCard - [Example](https://github.com/backstage/backstage/blob/master/plugins/user-settings/src/alpha.tsx)
+
+Creates cards to be displayed on the **General** tab of the settings page. Exported as `UserSettingsCardBlueprint`.
+
+The content is rendered in a card with the given `title` and optional `description`, which can each be a string or a message selected from a translation ref. Set `noCard` to render the content without a surrounding card. If the content fails to render, the error is shown in place of the content.
+
+```tsx
+import { UserSettingsCardBlueprint } from '@backstage/plugin-user-settings-react/alpha';
+
+const mySettingsCard = UserSettingsCardBlueprint.make({
+  name: 'my-settings',
+  params: {
+    title: 'My Settings',
+    description: 'Settings for my plugin',
+    loader: () => import('./components/MySettings').then(m => <m.MySettings />),
+  },
+});
+```
+
+To build a custom card, for example together with `noCard`, use the `UserSettingsCard` component from `@backstage/plugin-user-settings-react`. To add a whole tab to the settings page instead of a card, use the [SubPage](#subpage---reference) blueprint and attach it to `page:user-settings`.
