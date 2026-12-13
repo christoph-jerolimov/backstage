@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 
+import { translationApiRef } from '@backstage/frontend-plugin-api';
 import {
   createExtensionTester,
+  mockApis,
   renderInTestApp,
   renderTestApp,
 } from '@backstage/frontend-test-utils';
@@ -29,6 +31,7 @@ describe('user-settings general sub-page', () => {
   it('renders the built-in cards and cards from other extensions', async () => {
     const tester = createExtensionTester(
       plugin.getExtension('sub-page:user-settings/general'),
+      { apis: [[translationApiRef, mockApis.translation()]] },
     )
       .add(plugin.getExtension('user-settings-card:user-settings/profile'))
       .add(plugin.getExtension('user-settings-card:user-settings/appearance'))

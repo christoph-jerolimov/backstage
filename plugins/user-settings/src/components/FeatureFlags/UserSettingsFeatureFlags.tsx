@@ -117,28 +117,25 @@ export const UserSettingsFeatureFlags = () => {
   );
 
   return (
-    // The wrapper keeps the card from stretching to the full page height
-    <div>
-      <UserSettingsCard
-        title={t('featureFlags.title')}
-        description={t('featureFlags.description')}
-        headerActions={filter}
-      >
-        <List dense>
-          {filteredFeatureFlags.map(featureFlag => {
-            const enabled = Boolean(state[featureFlag.name]);
+    <UserSettingsCard
+      title={t('featureFlags.title')}
+      description={t('featureFlags.description')}
+      headerActions={filter}
+    >
+      <List dense>
+        {filteredFeatureFlags.map(featureFlag => {
+          const enabled = Boolean(state[featureFlag.name]);
 
-            return (
-              <FlagItem
-                key={featureFlag.name}
-                flag={featureFlag}
-                enabled={enabled}
-                toggleHandler={toggleFlag}
-              />
-            );
-          })}
-        </List>
-      </UserSettingsCard>
-    </div>
+          return (
+            <FlagItem
+              key={featureFlag.name}
+              flag={featureFlag}
+              enabled={enabled}
+              toggleHandler={toggleFlag}
+            />
+          );
+        })}
+      </List>
+    </UserSettingsCard>
   );
 };

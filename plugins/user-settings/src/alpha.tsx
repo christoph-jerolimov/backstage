@@ -49,7 +49,9 @@ const generalSettingsPage = SubPageBlueprint.makeWithOverrides({
   factory(originalFactory, { inputs }) {
     return originalFactory({
       path: 'general',
-      title: 'General',
+      title: _userSettingsTranslationRef(
+        'defaultSettingsPage.tabsTitle.general',
+      ),
       loader: async () => {
         const [m, { Content }] = await Promise.all([
           import('./components/General/UserSettingsGeneralCards'),

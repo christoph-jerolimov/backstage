@@ -51,4 +51,15 @@ describe('<UserSettingsCard />', () => {
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('renders the header when only header actions are provided', async () => {
+    await renderInTestApp(
+      <UserSettingsCard headerActions={<button>Reset</button>}>
+        <div>Body content</div>
+      </UserSettingsCard>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
 });

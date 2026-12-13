@@ -40,11 +40,8 @@ export const UserSettingsAuthProviders = (props: {
   }
 
   return (
-    // The wrapper keeps the card from stretching to the full page height
-    <div>
-      <UserSettingsCard title={t('authProviders.title')}>
-        <List dense>{providers}</List>
-      </UserSettingsCard>
-    </div>
+    <UserSettingsCard title={t('authProviders.title')}>
+      <List dense>{providers}</List>
+    </UserSettingsCard>
   );
 };

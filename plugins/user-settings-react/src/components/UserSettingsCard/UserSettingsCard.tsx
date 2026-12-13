@@ -24,7 +24,6 @@ import {
   Text,
 } from '@backstage/ui';
 
-const rootStyle: CSSProperties = { height: '100%' };
 const headingStyle: CSSProperties = { minWidth: 0, overflow: 'hidden' };
 const footerStyle: CSSProperties = {
   display: 'flex',
@@ -67,8 +66,8 @@ export function UserSettingsCard(props: UserSettingsCardProps) {
   } = props;
 
   return (
-    <Card className={className} style={rootStyle}>
-      {(title || description) && (
+    <Card className={className}>
+      {(title || description || headerActions) && (
         <CardHeader>
           <Flex justify="between" align="center">
             <Flex direction="column" gap="1" style={headingStyle}>
