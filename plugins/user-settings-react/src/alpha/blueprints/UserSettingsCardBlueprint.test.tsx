@@ -24,7 +24,10 @@ import { UserSettingsCardBlueprint } from './UserSettingsCardBlueprint';
 
 const translationRef = createTranslationRef({
   id: 'test',
-  messages: { cardTitle: 'Translated title' },
+  messages: {
+    cardTitle: 'Translated title',
+    cardDescription: 'Translated description',
+  },
 });
 
 const Broken = (): JSX.Element => {
@@ -37,6 +40,7 @@ describe('UserSettingsCardBlueprint', () => {
       name: 'test',
       params: {
         title: 'Test title',
+        description: 'Test description',
         loader: async () => <div>Test content</div>,
       },
     });
@@ -53,13 +57,15 @@ describe('UserSettingsCardBlueprint', () => {
     expect(
       screen.getByRole('heading', { name: 'Test title', level: 3 }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Test description')).toBeInTheDocument();
   });
 
-  it('supports translated titles and titles from configuration', async () => {
+  it('supports translated and configured titles and descriptions', async () => {
     const extension = UserSettingsCardBlueprint.make({
       name: 'test',
       params: {
         title: translationRef('cardTitle'),
+        description: translationRef('cardDescription'),
         loader: async () => <div>Test content</div>,
       },
     });
@@ -70,17 +76,27 @@ describe('UserSettingsCardBlueprint', () => {
     expect(
       await screen.findByRole('heading', { name: 'Translated title' }),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByText('Translated description'),
+    ).toBeInTheDocument();
     translated.unmount();
 
     renderInTestApp(
       createExtensionTester(extension, {
-        config: { title: 'Configured title' },
+        config: {
+          title: 'Configured title',
+          description: 'Configured description',
+        },
       }).reactElement(),
     );
     expect(
       await screen.findByRole('heading', { name: 'Configured title' }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Configured description')).toBeInTheDocument();
     expect(screen.queryByText('Translated title')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Translated description'),
+    ).not.toBeInTheDocument();
   });
 
   it('renders the content without a card when noCard is set', async () => {
@@ -88,6 +104,7 @@ describe('UserSettingsCardBlueprint', () => {
       name: 'test',
       params: {
         title: 'Test title',
+        description: 'Test description',
         noCard: true,
         loader: async () => <div>Test content</div>,
       },
@@ -97,6 +114,7 @@ describe('UserSettingsCardBlueprint', () => {
 
     expect(await screen.findByText('Test content')).toBeInTheDocument();
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.queryByText('Test description')).not.toBeInTheDocument();
   });
 
   it('shows content errors in the card and keeps the title', async () => {

@@ -13,6 +13,7 @@ export const UserSettingsCardBlueprint: ExtensionBlueprint<{
   kind: 'user-settings-card';
   params: {
     title?: string | TranslationRefTuple<undefined>;
+    description?: string | TranslationRefTuple<undefined>;
     noCard?: boolean;
     loader: () => Promise<JSX.Element>;
   };
@@ -20,9 +21,11 @@ export const UserSettingsCardBlueprint: ExtensionBlueprint<{
   inputs: {};
   config: {
     title: string | undefined;
+    description: string | undefined;
   };
   configInput: {
     title?: string | undefined;
+    description?: string | undefined;
   };
   dataRefs: never;
 }>;

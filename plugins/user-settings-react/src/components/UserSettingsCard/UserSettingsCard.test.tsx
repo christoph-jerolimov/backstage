@@ -19,10 +19,11 @@ import { screen } from '@testing-library/react';
 import { UserSettingsCard } from './UserSettingsCard';
 
 describe('<UserSettingsCard />', () => {
-  it('renders the title as a heading with actions and content', async () => {
+  it('renders the title, description, actions and content', async () => {
     await renderInTestApp(
       <UserSettingsCard
         title="Notifications"
+        description="Choose how you get notified"
         headerActions={<button>Reset</button>}
         footerActions={<button>Save</button>}
       >
@@ -33,6 +34,7 @@ describe('<UserSettingsCard />', () => {
     expect(
       screen.getByRole('heading', { name: 'Notifications', level: 3 }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Choose how you get notified')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reset' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(screen.getByText('Body content')).toBeInTheDocument();

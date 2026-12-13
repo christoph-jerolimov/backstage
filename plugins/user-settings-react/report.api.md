@@ -14,6 +14,7 @@ export interface UserSettingsCardProps {
   children?: ReactNode;
   // (undocumented)
   className?: string;
+  description?: ReactNode;
   footerActions?: ReactNode;
   headerActions?: ReactNode;
   title?: ReactNode;

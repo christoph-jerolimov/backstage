@@ -25,7 +25,7 @@ import {
 } from '@backstage/ui';
 
 const rootStyle: CSSProperties = { height: '100%' };
-const titleStyle: CSSProperties = { minWidth: 0, overflow: 'hidden' };
+const headingStyle: CSSProperties = { minWidth: 0, overflow: 'hidden' };
 const footerStyle: CSSProperties = {
   display: 'flex',
   justifyContent: 'flex-end',
@@ -39,6 +39,8 @@ const footerStyle: CSSProperties = {
 export interface UserSettingsCardProps {
   /** The headline shown in the card header. */
   title?: ReactNode;
+  /** A description shown below the title in the card header. */
+  description?: ReactNode;
   /** Actions shown next to the title in the card header. */
   headerActions?: ReactNode;
   /** Actions shown in the card footer. */
@@ -50,26 +52,37 @@ export interface UserSettingsCardProps {
 
 /**
  * A card for the user settings page, with a title in the header and the
- * settings as content.
+ * settings as content. An optional description is shown below the title.
  *
  * @public
  */
 export function UserSettingsCard(props: UserSettingsCardProps) {
-  const { title, headerActions, footerActions, children, className } = props;
+  const {
+    title,
+    description,
+    headerActions,
+    footerActions,
+    children,
+    className,
+  } = props;
 
   return (
     <Card className={className} style={rootStyle}>
-      {title && (
+      {(title || description) && (
         <CardHeader>
           <Flex justify="between" align="center">
-            <Text
-              as="h3"
-              variant="title-x-small"
-              weight="bold"
-              style={titleStyle}
-            >
-              {title}
-            </Text>
+            <Flex direction="column" gap="1" style={headingStyle}>
+              {title && (
+                <Text as="h3" variant="title-x-small" weight="bold">
+                  {title}
+                </Text>
+              )}
+              {description && (
+                <Text as="p" variant="body-medium" color="secondary">
+                  {description}
+                </Text>
+              )}
+            </Flex>
             {headerActions && (
               <Flex align="center" gap="1">
                 {headerActions}

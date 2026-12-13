@@ -25,9 +25,20 @@ import {
 import { z } from 'zod/v4';
 import { UserSettingsCard } from '../../components/UserSettingsCard';
 
-function TranslatedTitle(props: { title: TranslationRefTuple<undefined> }) {
-  const { t } = useTranslationRef(props.title.ref);
-  return <>{(t as (key: string) => string)(props.title.key)}</>;
+function TranslatedText(props: { text: TranslationRefTuple<undefined> }) {
+  const { t } = useTranslationRef(props.text.ref);
+  return <>{(t as (key: string) => string)(props.text.key)}</>;
+}
+
+function renderText(text: string | TranslationRefTuple<undefined> | undefined) {
+  if (typeof text !== 'object') {
+    return text;
+  }
+  return (
+    <Suspense fallback={null}>
+      <TranslatedText text={text} />
+    </Suspense>
+  );
 }
 
 /**
@@ -36,8 +47,8 @@ function TranslatedTitle(props: { title: TranslationRefTuple<undefined> }) {
  *
  * @remarks
  *
- * The content is rendered inside a `UserSettingsCard` with the given title,
- * unless `noCard` is set. Errors thrown while rendering the content are caught
+ * The content is rendered inside a `UserSettingsCard` with the given title and
+ * description, unless `noCard` is set. Errors thrown while rendering the content are caught
  * and shown in place of the content, so that the card and its title stay
  * visible.
  *
@@ -59,6 +70,7 @@ export const UserSettingsCardBlueprint = createExtensionBlueprint({
   output: [coreExtensionData.reactElement],
   configSchema: {
     title: z.string().optional(),
+    description: z.string().optional(),
   },
   *factory(
     params: {
@@ -66,6 +78,11 @@ export const UserSettingsCardBlueprint = createExtensionBlueprint({
        * The title shown in the card header. Not used if `noCard` is set.
        */
       title?: string | TranslationRefTuple<undefined>;
+      /**
+       * A description shown below the title in the card header. Not used if
+       * `noCard` is set.
+       */
+      description?: string | TranslationRefTuple<undefined>;
       /**
        * Set to `true` to render the content directly instead of inside a
        * `UserSettingsCard`. Defaults to `false`.
@@ -85,19 +102,10 @@ export const UserSettingsCardBlueprint = createExtensionBlueprint({
       return;
     }
 
-    const title = config.title ?? params.title;
-
     yield coreExtensionData.reactElement(
       <UserSettingsCard
-        title={
-          typeof title === 'object' ? (
-            <Suspense fallback={null}>
-              <TranslatedTitle title={title} />
-            </Suspense>
-          ) : (
-            title
-          )
-        }
+        title={renderText(config.title ?? params.title)}
+        description={renderText(config.description ?? params.description)}
       >
         {content}
       </UserSettingsCard>,
