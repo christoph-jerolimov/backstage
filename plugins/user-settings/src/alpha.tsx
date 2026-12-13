@@ -20,6 +20,7 @@ import {
   PageBlueprint,
   SubPageBlueprint,
 } from '@backstage/frontend-plugin-api';
+import { UserSettingsCardBlueprint } from '@backstage/plugin-user-settings-react/alpha';
 import SettingsIcon from '@material-ui/icons/Settings';
 import { settingsRouteRef } from './plugin';
 
@@ -51,12 +52,12 @@ const generalSettingsPage = SubPageBlueprint.makeWithOverrides({
       title: 'General',
       loader: async () => {
         const [m, { Content }] = await Promise.all([
-          import('./components/General'),
+          import('./components/General/UserSettingsGeneralCards'),
           import('@backstage/core-components'),
         ]);
         return (
           <Content>
-            <m.UserSettingsGeneral
+            <m.UserSettingsGeneralCards
               cards={inputs.cards.map(card =>
                 card.get(coreExtensionData.reactElement),
               )}
@@ -65,6 +66,39 @@ const generalSettingsPage = SubPageBlueprint.makeWithOverrides({
         );
       },
     });
+  },
+});
+
+const profileSettingsCard = UserSettingsCardBlueprint.make({
+  name: 'profile',
+  params: {
+    title: _userSettingsTranslationRef('profileCard.title'),
+    loader: () =>
+      import('./components/General/UserSettingsProfileCard').then(m => (
+        <m.UserSettingsProfileCardContent />
+      )),
+  },
+});
+
+const appearanceSettingsCard = UserSettingsCardBlueprint.make({
+  name: 'appearance',
+  params: {
+    title: _userSettingsTranslationRef('appearanceCard.title'),
+    loader: () =>
+      import('./components/General/UserSettingsAppearanceCard').then(m => (
+        <m.UserSettingsAppearanceCardContent />
+      )),
+  },
+});
+
+const identitySettingsCard = UserSettingsCardBlueprint.make({
+  name: 'identity',
+  params: {
+    title: _userSettingsTranslationRef('identityCard.title'),
+    loader: () =>
+      import('./components/General/UserSettingsIdentityCard').then(m => (
+        <m.UserSettingsIdentityCardContent />
+      )),
   },
 });
 
@@ -129,6 +163,9 @@ export default createFrontendPlugin({
   extensions: [
     userSettingsPage,
     generalSettingsPage,
+    profileSettingsCard,
+    appearanceSettingsCard,
+    identitySettingsCard,
     authProvidersSettingsPage,
     featureFlagsSettingsPage,
   ],

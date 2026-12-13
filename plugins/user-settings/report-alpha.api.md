@@ -266,6 +266,66 @@ const _default: OverridableFrontendPlugin<
         routeRef?: RouteRef_2;
       };
     }>;
+    'user-settings-card:user-settings/appearance': OverridableExtensionDefinition<{
+      kind: 'user-settings-card';
+      name: 'appearance';
+      config: {
+        title: string | undefined;
+        description: string | undefined;
+      };
+      configInput: {
+        title?: string | undefined;
+        description?: string | undefined;
+      };
+      output: ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>;
+      inputs: {};
+      params: {
+        title?: string | TranslationRefTuple<undefined>;
+        description?: string | TranslationRefTuple<undefined>;
+        noCard?: boolean;
+        loader: () => Promise<JSX.Element>;
+      };
+    }>;
+    'user-settings-card:user-settings/identity': OverridableExtensionDefinition<{
+      kind: 'user-settings-card';
+      name: 'identity';
+      config: {
+        title: string | undefined;
+        description: string | undefined;
+      };
+      configInput: {
+        title?: string | undefined;
+        description?: string | undefined;
+      };
+      output: ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>;
+      inputs: {};
+      params: {
+        title?: string | TranslationRefTuple<undefined>;
+        description?: string | TranslationRefTuple<undefined>;
+        noCard?: boolean;
+        loader: () => Promise<JSX.Element>;
+      };
+    }>;
+    'user-settings-card:user-settings/profile': OverridableExtensionDefinition<{
+      kind: 'user-settings-card';
+      name: 'profile';
+      config: {
+        title: string | undefined;
+        description: string | undefined;
+      };
+      configInput: {
+        title?: string | undefined;
+        description?: string | undefined;
+      };
+      output: ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>;
+      inputs: {};
+      params: {
+        title?: string | TranslationRefTuple<undefined>;
+        description?: string | TranslationRefTuple<undefined>;
+        noCard?: boolean;
+        loader: () => Promise<JSX.Element>;
+      };
+    }>;
   }
 >;
 export default _default;

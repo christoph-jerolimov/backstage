@@ -23,18 +23,25 @@ import { UserSettingsLanguageToggle } from './UserSettingsLanguageToggle';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { userSettingsTranslationRef } from '../../translation';
 
+export const UserSettingsAppearanceCardContent = () => {
+  const { isMobile } = useSidebarPinState();
+
+  return (
+    <List dense>
+      <UserSettingsThemeToggle />
+      <UserSettingsLanguageToggle />
+      {!isMobile && <UserSettingsPinToggle />}
+    </List>
+  );
+};
+
 /** @public */
 export const UserSettingsAppearanceCard = () => {
-  const { isMobile } = useSidebarPinState();
   const { t } = useTranslationRef(userSettingsTranslationRef);
 
   return (
     <UserSettingsCard title={t('appearanceCard.title')}>
-      <List dense>
-        <UserSettingsThemeToggle />
-        <UserSettingsLanguageToggle />
-        {!isMobile && <UserSettingsPinToggle />}
-      </List>
+      <UserSettingsAppearanceCardContent />
     </UserSettingsCard>
   );
 };

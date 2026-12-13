@@ -23,7 +23,7 @@ import { useUserProfile } from '../useUserProfileInfo';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { userSettingsTranslationRef } from '../../translation';
 
-const Contents = () => {
+export const UserSettingsIdentityCardContent = () => {
   const { backstageIdentity } = useUserProfile();
   const { t } = useTranslationRef(userSettingsTranslationRef);
 
@@ -56,7 +56,7 @@ export const UserSettingsIdentityCard = () => {
   return (
     <UserSettingsCard title={t('identityCard.title')}>
       <ErrorBoundary>
-        <Contents />
+        <UserSettingsIdentityCardContent />
       </ErrorBoundary>
     </UserSettingsCard>
   );

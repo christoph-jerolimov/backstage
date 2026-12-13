@@ -17,6 +17,7 @@
 import {
   createExtensionTester,
   renderInTestApp,
+  renderTestApp,
 } from '@backstage/frontend-test-utils';
 import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
@@ -25,20 +26,20 @@ import { screen } from '@testing-library/react';
 import plugin from './alpha';
 
 describe('user-settings general sub-page', () => {
-  it('renders cards from other extensions after the built-in cards', async () => {
+  it('renders the built-in cards and cards from other extensions', async () => {
     const tester = createExtensionTester(
       plugin.getExtension('sub-page:user-settings/general'),
     )
+      .add(plugin.getExtension('user-settings-card:user-settings/profile'))
+      .add(plugin.getExtension('user-settings-card:user-settings/appearance'))
+      .add(plugin.getExtension('user-settings-card:user-settings/identity'))
       .add(
         UserSettingsCardBlueprint.make({
-          name: 'first',
-          params: { loader: async () => <div>First extra card</div> },
-        }),
-      )
-      .add(
-        UserSettingsCardBlueprint.make({
-          name: 'second',
-          params: { loader: async () => <div>Second extra card</div> },
+          name: 'extra',
+          params: {
+            title: 'Extra',
+            loader: async () => <div>Extra card content</div>,
+          },
         }),
       );
 
@@ -49,16 +50,33 @@ describe('user-settings general sub-page', () => {
       },
     });
 
-    const first = await screen.findByText('First extra card');
-    const second = await screen.findByText('Second extra card');
-    const appearance = await screen.findByText('Appearance');
+    expect(await screen.findByText('Extra card content')).toBeInTheDocument();
+    expect(await screen.findByText('Theme')).toBeInTheDocument();
+    expect(await screen.findByText(/User Entity/)).toBeInTheDocument();
 
-    expect(
-      appearance.compareDocumentPosition(first) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    const headings = await screen.findAllByRole('heading', { level: 3 });
+    expect(headings.map(heading => heading.textContent)).toEqual([
+      'Profile',
+      'Appearance',
+      'Backstage Identity',
+      'Extra',
+    ]);
+  });
+
+  it('shows the built-in cards when the plugin is installed in an app', async () => {
+    renderTestApp({
+      features: [plugin],
+      apis: [[catalogApiRef, catalogApiMock()]],
+      initialRouteEntries: ['/settings/general'],
+    });
+
+    expect(await screen.findByText('Theme')).toBeInTheDocument();
+
+    const headings = await screen.findAllByRole('heading', { level: 3 });
+    expect(headings.map(heading => heading.textContent)).toEqual([
+      'Profile',
+      'Appearance',
+      'Backstage Identity',
+    ]);
   });
 });

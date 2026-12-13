@@ -20,10 +20,7 @@ import { UserSettingsAppearanceCard } from './UserSettingsAppearanceCard';
 import { UserSettingsIdentityCard } from './UserSettingsIdentityCard';
 
 /** @public */
-export const UserSettingsGeneral = (props: {
-  /** Additional cards to show after the built-in cards. */
-  cards?: JSX.Element[];
-}) => {
+export const UserSettingsGeneral = () => {
   return (
     <Grid container direction="row" spacing={3}>
       <Grid item xs={12} md={6}>
@@ -35,11 +32,6 @@ export const UserSettingsGeneral = (props: {
       <Grid item xs={12} md={6}>
         <UserSettingsIdentityCard />
       </Grid>
-      {props.cards?.map((card, index) => (
-        <Grid item xs={12} md={6} key={index}>
-          {card}
-        </Grid>
-      ))}
     </Grid>
   );
 };

@@ -23,35 +23,42 @@ import { UserSettingsCard } from '@backstage/plugin-user-settings-react';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { userSettingsTranslationRef } from '../../translation';
 
+export const UserSettingsProfileCardContent = () => {
+  const { profile, displayName } = useUserProfile();
+
+  return (
+    <Grid container spacing={6}>
+      <Grid item>
+        <UserSettingsSignInAvatar size={96} />
+      </Grid>
+      <Grid item xs={12} sm container>
+        <Grid item xs container direction="column" spacing={2}>
+          <Grid item xs>
+            <Typography variant="subtitle1" gutterBottom>
+              {displayName}
+            </Typography>
+            {profile.email && (
+              <Typography variant="body2" color="textSecondary">
+                {profile.email}
+              </Typography>
+            )}
+          </Grid>
+        </Grid>
+        <Grid item>
+          <UserSettingsMenu />
+        </Grid>
+      </Grid>
+    </Grid>
+  );
+};
+
 /** @public */
 export const UserSettingsProfileCard = () => {
-  const { profile, displayName } = useUserProfile();
   const { t } = useTranslationRef(userSettingsTranslationRef);
 
   return (
     <UserSettingsCard title={t('profileCard.title')}>
-      <Grid container spacing={6}>
-        <Grid item>
-          <UserSettingsSignInAvatar size={96} />
-        </Grid>
-        <Grid item xs={12} sm container>
-          <Grid item xs container direction="column" spacing={2}>
-            <Grid item xs>
-              <Typography variant="subtitle1" gutterBottom>
-                {displayName}
-              </Typography>
-              {profile.email && (
-                <Typography variant="body2" color="textSecondary">
-                  {profile.email}
-                </Typography>
-              )}
-            </Grid>
-          </Grid>
-          <Grid item>
-            <UserSettingsMenu />
-          </Grid>
-        </Grid>
-      </Grid>
+      <UserSettingsProfileCardContent />
     </UserSettingsCard>
   );
 };

@@ -24,6 +24,25 @@ Once installed, the plugin is automatically available in your app through the de
 
 Other plugins can add cards to the **General** tab of the settings page with the `UserSettingsCardBlueprint`, and build them with the `UserSettingsCard` component. Both are provided by the [`@backstage/plugin-user-settings-react`](https://github.com/backstage/backstage/tree/master/plugins/user-settings-react) package.
 
+In the new frontend system, the built-in cards on the **General** tab are extensions too:
+
+| Extension                                     | Card               |
+| --------------------------------------------- | ------------------ |
+| `user-settings-card:user-settings/profile`    | Profile            |
+| `user-settings-card:user-settings/appearance` | Appearance         |
+| `user-settings-card:user-settings/identity`   | Backstage Identity |
+
+You can disable a card or change its title in `app-config.yaml`:
+
+```yaml title="app-config.yaml"
+app:
+  extensions:
+    - user-settings-card:user-settings/identity: false
+    - user-settings-card:user-settings/profile:
+        config:
+          title: My Profile
+```
+
 ## Old Frontend System
 
 If your Backstage app uses the old frontend system, you need to manually wire the plugin into your app as outlined in this section. If you are on the new frontend system, you can skip this.
