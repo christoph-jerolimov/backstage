@@ -489,13 +489,13 @@ const _default: OverridableFrontendPlugin<
       };
     }>;
     'sub-page:scaffolder/editor': OverridableExtensionDefinition<{
-      kind: 'sub-page';
-      name: 'editor';
       config: {
+        enableBackstageUi: boolean;
         path: string | undefined;
         title: string | undefined;
       };
       configInput: {
+        enableBackstageUi?: boolean | undefined;
         path?: string | undefined;
         title?: string | undefined;
       };
@@ -525,6 +525,8 @@ const _default: OverridableFrontendPlugin<
             }
           >;
       inputs: {};
+      kind: 'sub-page';
+      name: 'editor';
       params: {
         path: string;
         title: string | TranslationRefTuple<undefined>;

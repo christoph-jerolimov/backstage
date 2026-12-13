@@ -149,6 +149,9 @@ app:
     - sub-page:scaffolder/templates:
         config:
           enableBackstageUi: true
+    - sub-page:scaffolder/editor:
+        config:
+          enableBackstageUi: true
 
     # Pages
     - page:catalog:

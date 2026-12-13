@@ -386,6 +386,25 @@ binding the template to `onSelected`, so the card just calls
 `packages/app/src/modules/BuiTemplateCard.tsx` shows a Backstage UI (BUI)
 implementation you can use as a starting point.
 
+### Enabling the experimental Backstage UI form theme
+
+Template forms use the Material UI form theme by default. To opt in to the
+experimental Backstage UI (BUI) form theme, set `enableBackstageUi` on the
+sub-pages that render template forms. The templates sub-page renders the form
+used to run a template, and the editor sub-page renders the form previews in
+the template editor:
+
+```yaml title="app-config.yaml"
+app:
+  extensions:
+    - sub-page:scaffolder/templates:
+        config:
+          enableBackstageUi: true
+    - sub-page:scaffolder/editor:
+        config:
+          enableBackstageUi: true
+```
+
 ## Featuring templates on the homepage (requires the new frontend system)
 
 The scaffolder plugin provides a homepage widget that promotes a curated set of templates.

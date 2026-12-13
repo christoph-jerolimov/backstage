@@ -25,6 +25,7 @@ import { RequirePermission } from '@backstage/plugin-permission-react';
 import { templateManagementPermission } from '@backstage/plugin-scaffolder-common/alpha';
 import {
   type FieldExtensionOptions,
+  type FormProps,
   SecretsContextProvider,
 } from '@backstage/plugin-scaffolder-react';
 import type { FormField } from '@backstage/plugin-scaffolder-react/alpha';
@@ -100,17 +101,24 @@ export function toFieldExtensionOptions(
   } as FieldExtensionOptions;
 }
 
-function EditorContent(props: { fieldExtensions: FieldExtensionOptions[] }) {
+function EditorContent(props: {
+  fieldExtensions: FieldExtensionOptions[];
+  formProps?: FormProps;
+}) {
   const classes = useEditorStyles();
   return (
     <Content className={classes.editorContent}>
-      <TemplateEditor fieldExtensions={props.fieldExtensions} />
+      <TemplateEditor
+        fieldExtensions={props.fieldExtensions}
+        formProps={props.formProps}
+      />
     </Content>
   );
 }
 
 function FormPreviewContent(props: {
   fieldExtensions: FieldExtensionOptions[];
+  formProps?: FormProps;
 }) {
   const classes = useEditorStyles();
   const navigate = useNavigate();
@@ -124,6 +132,7 @@ function FormPreviewContent(props: {
       <TemplateFormPreviewer
         customFieldExtensions={props.fieldExtensions}
         onClose={handleClose}
+        formProps={props.formProps}
       />
     </Content>
   );
@@ -145,7 +154,7 @@ function CustomFieldsContent(props: {
  *
  * @internal
  */
-export function EditorSubPage() {
+export function EditorSubPage(props: { formProps?: FormProps }) {
   const formFieldsApi = useApi(formFieldsApiRef);
   const [{ result: customFieldExtensions = [] }, { execute }] = useAsync(
     async () => {
@@ -172,7 +181,10 @@ export function EditorSubPage() {
               <BreadcrumbEntry
                 entry={{ label: 'Edit Template', href: 'template' }}
               >
-                <EditorContent fieldExtensions={fieldExtensions} />
+                <EditorContent
+                  fieldExtensions={fieldExtensions}
+                  formProps={props.formProps}
+                />
               </BreadcrumbEntry>
             }
           />
@@ -182,7 +194,10 @@ export function EditorSubPage() {
               <BreadcrumbEntry
                 entry={{ label: 'Template Form', href: 'template-form' }}
               >
-                <FormPreviewContent fieldExtensions={fieldExtensions} />
+                <FormPreviewContent
+                  fieldExtensions={fieldExtensions}
+                  formProps={props.formProps}
+                />
               </BreadcrumbEntry>
             }
           />

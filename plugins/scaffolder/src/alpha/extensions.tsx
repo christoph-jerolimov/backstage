@@ -169,13 +169,24 @@ export const scaffolderActionsSubPage = SubPageBlueprint.make({
   },
 });
 
-export const scaffolderEditorSubPage = SubPageBlueprint.make({
+export const scaffolderEditorSubPage = SubPageBlueprint.makeWithOverrides({
   name: 'editor',
-  params: {
-    path: 'edit',
-    title: 'Template Editor',
-    loader: () =>
-      import('./components/EditorSubPage').then(m => <m.EditorSubPage />),
+  configSchema: {
+    enableBackstageUi: z.boolean().optional().default(false),
+  },
+  factory(originalFactory, { config }) {
+    return originalFactory({
+      path: 'edit',
+      title: 'Template Editor',
+      loader: () =>
+        import('./components/EditorSubPage').then(m => (
+          <m.EditorSubPage
+            formProps={{
+              EXPERIMENTAL_theme: config.enableBackstageUi ? 'bui' : 'mui',
+            }}
+          />
+        )),
+    });
   },
 });
 

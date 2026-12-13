@@ -15,7 +15,10 @@
  */
 
 import { createExtensionTester } from '@backstage/frontend-test-utils';
-import { scaffolderTemplatesSubPage } from './extensions';
+import {
+  scaffolderEditorSubPage,
+  scaffolderTemplatesSubPage,
+} from './extensions';
 import {
   mockApis,
   renderInTestApp,
@@ -26,14 +29,19 @@ import { rootRouteRef } from '../routes';
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
 import {
   catalogApiRef,
+  entityPresentationApiRef,
   entityRouteRef,
   starredEntitiesApiRef,
 } from '@backstage/plugin-catalog-react';
-import { DefaultStarredEntitiesApi } from '@backstage/plugin-catalog';
+import {
+  DefaultEntityPresentationApi,
+  DefaultStarredEntitiesApi,
+} from '@backstage/plugin-catalog';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { ScaffolderTemplateFilterBlueprint } from '@backstage/plugin-scaffolder-react/alpha';
 import { scaffolderApiRef } from '@backstage/plugin-scaffolder-react';
 import { formDecoratorsApiRef } from './api/ref';
+import { formFieldsApiRef } from './formFieldsApi';
 
 describe('scaffolder extensions', () => {
   describe('sub-page:scaffolder/templates', () => {
@@ -267,10 +275,7 @@ describe('scaffolder extensions', () => {
             apis={[
               [catalogApiRef, catalogApiMock()],
               [permissionApiRef, mockApis.permission()],
-              [
-                formDecoratorsApiRef,
-                { getFormDecorators: async () => [] },
-              ],
+              [formDecoratorsApiRef, { getFormDecorators: async () => [] }],
               [
                 scaffolderApiRef,
                 {
@@ -297,6 +302,57 @@ describe('scaffolder extensions', () => {
             routeEntries: ['/default/test'],
             mountedRoutes: {
               '/templates/': rootRouteRef,
+              '/catalog/:namespace/:kind/:name': entityRouteRef,
+            },
+          },
+        );
+
+        const input = await screen.findByRole('textbox', { name: /Name/ });
+        expect(input.closest('[class*="MuiTextField"]') !== null).toBe(
+          expectMui,
+        );
+      },
+    );
+  });
+
+  describe('sub-page:scaffolder/editor', () => {
+    it.each([
+      [undefined, true],
+      [false, true],
+      [true, false],
+    ])(
+      'renders the form preview with the configured theme (enableBackstageUi: %j)',
+      async (enableBackstageUi, expectMui) => {
+        const tester = createExtensionTester(
+          Object.assign({ namespace: 'scaffolder' }, scaffolderEditorSubPage),
+          {
+            config:
+              enableBackstageUi === undefined ? {} : { enableBackstageUi },
+          },
+        );
+
+        await renderInTestApp(
+          <TestApiProvider
+            apis={[
+              [catalogApiRef, catalogApiMock()],
+              [permissionApiRef, mockApis.permission()],
+              [formFieldsApiRef, { loadFormFields: async () => [] }],
+              [
+                entityPresentationApiRef,
+                DefaultEntityPresentationApi.create({
+                  catalogApi: catalogApiMock(),
+                }),
+              ],
+              [formDecoratorsApiRef, { getFormDecorators: async () => [] }],
+              [scaffolderApiRef, {}],
+            ]}
+          >
+            {tester.reactElement()}
+          </TestApiProvider>,
+          {
+            routeEntries: ['/template-form'],
+            mountedRoutes: {
+              '/edit/': rootRouteRef,
               '/catalog/:namespace/:kind/:name': entityRouteRef,
             },
           },
