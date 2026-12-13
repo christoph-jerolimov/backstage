@@ -40,22 +40,31 @@ const userSettingsPage = PageBlueprint.make({
   },
 });
 
-const generalSettingsPage = SubPageBlueprint.make({
+const generalSettingsPage = SubPageBlueprint.makeWithOverrides({
   name: 'general',
-  params: {
-    path: 'general',
-    title: 'General',
-    loader: async () => {
-      const [m, { Content }] = await Promise.all([
-        import('./components/General'),
-        import('@backstage/core-components'),
-      ]);
-      return (
-        <Content>
-          <m.UserSettingsGeneral />
-        </Content>
-      );
-    },
+  inputs: {
+    cards: createExtensionInput([coreExtensionData.reactElement]),
+  },
+  factory(originalFactory, { inputs }) {
+    return originalFactory({
+      path: 'general',
+      title: 'General',
+      loader: async () => {
+        const [m, { Content }] = await Promise.all([
+          import('./components/General'),
+          import('@backstage/core-components'),
+        ]);
+        return (
+          <Content>
+            <m.UserSettingsGeneral
+              cards={inputs.cards.map(card =>
+                card.get(coreExtensionData.reactElement),
+              )}
+            />
+          </Content>
+        );
+      },
+    });
   },
 });
 

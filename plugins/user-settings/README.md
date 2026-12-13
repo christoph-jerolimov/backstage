@@ -20,6 +20,10 @@ yarn --cwd packages/app add @backstage/plugin-user-settings
 
 Once installed, the plugin is automatically available in your app through the default feature discovery. For more details and alternative installation methods, see [installing plugins](https://backstage.io/docs/frontend-system/building-apps/installing-plugins).
 
+## Extending the settings page
+
+Other plugins can add cards to the **General** tab of the settings page with the `UserSettingsCardBlueprint`, and build them with the `UserSettingsCard` component. Both are provided by the [`@backstage/plugin-user-settings-react`](https://github.com/backstage/backstage/tree/master/plugins/user-settings-react) package.
+
 ## Old Frontend System
 
 If your Backstage app uses the old frontend system, you need to manually wire the plugin into your app as outlined in this section. If you are on the new frontend system, you can skip this.

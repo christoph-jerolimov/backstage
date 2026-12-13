@@ -90,7 +90,9 @@ export const UserSettingsAuthProviders: (props: {
 export const UserSettingsFeatureFlags: () => JSX_2.Element;
 
 // @public (undocumented)
-export const UserSettingsGeneral: () => JSX_2.Element;
+export const UserSettingsGeneral: (props: {
+  cards?: JSX.Element[];
+}) => JSX_2.Element;
 
 // @public (undocumented)
 export const UserSettingsIdentityCard: () => JSX_2.Element;

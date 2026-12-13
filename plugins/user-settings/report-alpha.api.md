@@ -213,8 +213,6 @@ const _default: OverridableFrontendPlugin<
       };
     }>;
     'sub-page:user-settings/general': OverridableExtensionDefinition<{
-      kind: 'sub-page';
-      name: 'general';
       config: {
         path: string | undefined;
         title: string | undefined;
@@ -248,7 +246,18 @@ const _default: OverridableFrontendPlugin<
               optional: true;
             }
           >;
-      inputs: {};
+      inputs: {
+        cards: ExtensionInput<
+          ConfigurableExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>,
+          {
+            singleton: false;
+            optional: false;
+            internal: false;
+          }
+        >;
+      };
+      kind: 'sub-page';
+      name: 'general';
       params: {
         path: string;
         title: string | TranslationRefTuple<undefined>;

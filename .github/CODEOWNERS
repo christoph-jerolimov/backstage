@@ -83,6 +83,7 @@
 /plugins/user-settings                            @backstage/maintainers @backstage/sda-se-reviewers
 /plugins/user-settings-backend                    @backstage/maintainers @backstage/sda-se-reviewers
 /plugins/user-settings-common                     @backstage/maintainers @backstage/sda-se-reviewers
+/plugins/user-settings-react                      @backstage/maintainers @backstage/sda-se-reviewers
 
 /scripts                                          @backstage/operations-maintainers
 /workspaces/ui                                    @backstage/design-system-maintainers

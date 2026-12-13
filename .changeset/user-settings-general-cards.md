@@ -1,0 +1,5 @@
+---
+'@backstage/plugin-user-settings': patch
+---
+
+The **General** tab of the settings page can now be extended with additional cards. In the new frontend system, add cards with the `UserSettingsCardBlueprint` from `@backstage/plugin-user-settings-react/alpha`. The `UserSettingsGeneral` component also accepts a new `cards` prop.
