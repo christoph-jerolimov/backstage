@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import Grid from '@material-ui/core/Grid';
+import { Grid } from '@backstage/ui';
 
 /**
  * The layout of the general settings tab in the new frontend system, where
@@ -22,12 +22,10 @@ import Grid from '@material-ui/core/Grid';
  */
 export const UserSettingsGeneralCards = (props: { cards: JSX.Element[] }) => {
   return (
-    <Grid container direction="row" spacing={3}>
+    <Grid.Root columns={{ initial: '1', md: '2' }} gap="6">
       {props.cards.map((card, index) => (
-        <Grid item xs={12} md={6} key={index}>
-          {card}
-        </Grid>
+        <Grid.Item key={index}>{card}</Grid.Item>
       ))}
-    </Grid>
+    </Grid.Root>
   );
 };
