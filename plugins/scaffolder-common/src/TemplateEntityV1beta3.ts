@@ -19,7 +19,7 @@ import {
   entityKindSchemaValidator,
   KindValidator,
 } from '@backstage/catalog-model';
-import { JsonObject } from '@backstage/types';
+import { JsonArray, JsonObject } from '@backstage/types';
 import schema from './Template.v1beta3.schema.json';
 
 /**
@@ -153,6 +153,12 @@ export interface TemplateEntityStepV1beta3 extends JsonObject {
   action: string;
   input?: JsonObject;
   if?: string | boolean;
+  /**
+   * Runs the step once for every item of an array, or every property of an
+   * object. Either a templated string that resolves to an array or object, or
+   * an inline array or object.
+   */
+  each?: string | JsonArray | JsonObject;
   'backstage:permissions'?: TemplatePermissionsV1beta3;
 }
 
