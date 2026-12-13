@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { InfoCard } from '@backstage/core-components';
+import { ErrorBoundary } from '@backstage/core-components';
+import { UserSettingsCard } from '@backstage/plugin-user-settings-react';
 import { EntityRefLinks } from '@backstage/plugin-catalog-react';
 import Grid from '@material-ui/core/Grid';
 import Typography from '@material-ui/core/Typography';
@@ -53,8 +54,10 @@ export const UserSettingsIdentityCard = () => {
   const { t } = useTranslationRef(userSettingsTranslationRef);
 
   return (
-    <InfoCard title={t('identityCard.title')}>
-      <Contents />
-    </InfoCard>
+    <UserSettingsCard title={t('identityCard.title')}>
+      <ErrorBoundary>
+        <Contents />
+      </ErrorBoundary>
+    </UserSettingsCard>
   );
 };

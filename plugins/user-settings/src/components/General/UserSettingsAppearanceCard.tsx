@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { InfoCard, useSidebarPinState } from '@backstage/core-components';
+import { useSidebarPinState } from '@backstage/core-components';
+import { UserSettingsCard } from '@backstage/plugin-user-settings-react';
 import List from '@material-ui/core/List';
 import { UserSettingsPinToggle } from './UserSettingsPinToggle';
 import { UserSettingsThemeToggle } from './UserSettingsThemeToggle';
@@ -28,12 +29,12 @@ export const UserSettingsAppearanceCard = () => {
   const { t } = useTranslationRef(userSettingsTranslationRef);
 
   return (
-    <InfoCard title={t('appearanceCard.title')} variant="gridItem">
+    <UserSettingsCard title={t('appearanceCard.title')}>
       <List dense>
         <UserSettingsThemeToggle />
         <UserSettingsLanguageToggle />
         {!isMobile && <UserSettingsPinToggle />}
       </List>
-    </InfoCard>
+    </UserSettingsCard>
   );
 };

@@ -19,7 +19,7 @@ import Typography from '@material-ui/core/Typography';
 import { UserSettingsSignInAvatar } from './UserSettingsSignInAvatar';
 import { UserSettingsMenu } from './UserSettingsMenu';
 import { useUserProfile } from '../useUserProfileInfo';
-import { InfoCard } from '@backstage/core-components';
+import { UserSettingsCard } from '@backstage/plugin-user-settings-react';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { userSettingsTranslationRef } from '../../translation';
 
@@ -29,7 +29,7 @@ export const UserSettingsProfileCard = () => {
   const { t } = useTranslationRef(userSettingsTranslationRef);
 
   return (
-    <InfoCard title={t('profileCard.title')} variant="gridItem">
+    <UserSettingsCard title={t('profileCard.title')}>
       <Grid container spacing={6}>
         <Grid item>
           <UserSettingsSignInAvatar size={96} />
@@ -52,6 +52,6 @@ export const UserSettingsProfileCard = () => {
           </Grid>
         </Grid>
       </Grid>
-    </InfoCard>
+    </UserSettingsCard>
   );
 };
