@@ -18,7 +18,6 @@ import { useRef, useCallback, useState } from 'react';
 import List from '@material-ui/core/List';
 import TextField from '@material-ui/core/TextField';
 import IconButton from '@material-ui/core/IconButton';
-import Grid from '@material-ui/core/Grid';
 import Typography from '@material-ui/core/Typography';
 import { EmptyFlags } from './EmptyFlags';
 import { FlagItem } from './FeatureFlagsItem';
@@ -29,7 +28,7 @@ import {
   FeatureFlagState,
   useApi,
 } from '@backstage/core-plugin-api';
-import { InfoCard } from '@backstage/core-components';
+import { UserSettingsCard } from '@backstage/plugin-user-settings-react';
 import ClearIcon from '@material-ui/icons/Clear';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { userSettingsTranslationRef } from '../../translation';
@@ -96,57 +95,50 @@ export const UserSettingsFeatureFlags = () => {
     return featureFlagName.includes(filterInput.toLowerCase());
   });
 
-  const Header = () => (
-    <Grid container style={{ justifyContent: 'space-between' }}>
-      <Grid item xs={6} md={8}>
-        <Typography variant="h5">{t('featureFlags.title')}</Typography>
-        <Typography variant="subtitle1">
-          {t('featureFlags.description')}
-        </Typography>
-      </Grid>
-      {featureFlags.length >= 10 && (
-        <Grid item xs={6} md={4}>
-          <TextField
-            label={t('featureFlags.filterTitle')}
-            style={{ display: 'flex', justifyContent: 'flex-end' }}
-            inputRef={ref => ref && ref.focus()}
-            InputProps={{
-              ...(filterInput.length && {
-                endAdornment: (
-                  <IconButton
-                    aria-label={t('featureFlags.clearFilter')}
-                    onClick={clearFilterInput}
-                    edge="end"
-                  >
-                    <ClearIcon />
-                  </IconButton>
-                ),
-              }),
-            }}
-            onChange={e => setFilterInput(e.target.value)}
-            value={filterInput}
-          />
-        </Grid>
-      )}
-    </Grid>
+  const filter = featureFlags.length >= 10 && (
+    <TextField
+      label={t('featureFlags.filterTitle')}
+      inputRef={ref => ref && ref.focus()}
+      InputProps={{
+        ...(filterInput.length && {
+          endAdornment: (
+            <IconButton
+              aria-label={t('featureFlags.clearFilter')}
+              onClick={clearFilterInput}
+              edge="end"
+            >
+              <ClearIcon />
+            </IconButton>
+          ),
+        }),
+      }}
+      onChange={e => setFilterInput(e.target.value)}
+      value={filterInput}
+    />
   );
 
   return (
-    <InfoCard title={<Header />}>
-      <List dense>
-        {filteredFeatureFlags.map(featureFlag => {
-          const enabled = Boolean(state[featureFlag.name]);
+    // The wrapper keeps the card from stretching to the full page height
+    <div>
+      <UserSettingsCard title={t('featureFlags.title')} headerActions={filter}>
+        <Typography variant="subtitle1">
+          {t('featureFlags.description')}
+        </Typography>
+        <List dense>
+          {filteredFeatureFlags.map(featureFlag => {
+            const enabled = Boolean(state[featureFlag.name]);
 
-          return (
-            <FlagItem
-              key={featureFlag.name}
-              flag={featureFlag}
-              enabled={enabled}
-              toggleHandler={toggleFlag}
-            />
-          );
-        })}
-      </List>
-    </InfoCard>
+            return (
+              <FlagItem
+                key={featureFlag.name}
+                flag={featureFlag}
+                enabled={enabled}
+                toggleHandler={toggleFlag}
+              />
+            );
+          })}
+        </List>
+      </UserSettingsCard>
+    </div>
   );
 };

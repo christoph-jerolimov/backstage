@@ -18,7 +18,7 @@ import List from '@material-ui/core/List';
 import { EmptyProviders } from './EmptyProviders';
 import { DefaultProviderSettings } from './DefaultProviderSettings';
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
-import { InfoCard } from '@backstage/core-components';
+import { UserSettingsCard } from '@backstage/plugin-user-settings-react';
 import { userSettingsTranslationRef } from '../../translation';
 import { useTranslationRef } from '@backstage/frontend-plugin-api';
 
@@ -40,8 +40,11 @@ export const UserSettingsAuthProviders = (props: {
   }
 
   return (
-    <InfoCard title={t('authProviders.title')}>
-      <List dense>{providers}</List>
-    </InfoCard>
+    // The wrapper keeps the card from stretching to the full page height
+    <div>
+      <UserSettingsCard title={t('authProviders.title')}>
+        <List dense>{providers}</List>
+      </UserSettingsCard>
+    </div>
   );
 };

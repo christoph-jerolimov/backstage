@@ -57,7 +57,8 @@
   },
   "dependencies": {
     "@backstage/frontend-plugin-api": "workspace:^",
-    "@backstage/ui": "workspace:^"
+    "@backstage/ui": "workspace:^",
+    "zod": "^4.0.0"
   },
   "devDependencies": {
     "@backstage/cli": "workspace:^",

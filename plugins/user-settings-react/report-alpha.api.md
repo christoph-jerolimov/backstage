@@ -6,17 +6,24 @@
 import { ExtensionBlueprint } from '@backstage/frontend-plugin-api';
 import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { JSX as JSX_2 } from 'react';
+import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
 // @alpha
 export const UserSettingsCardBlueprint: ExtensionBlueprint<{
   kind: 'user-settings-card';
   params: {
+    title?: string | TranslationRefTuple<undefined>;
+    noCard?: boolean;
     loader: () => Promise<JSX.Element>;
   };
   output: ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>;
   inputs: {};
-  config: {};
-  configInput: {};
+  config: {
+    title: string | undefined;
+  };
+  configInput: {
+    title?: string | undefined;
+  };
   dataRefs: never;
 }>;
 

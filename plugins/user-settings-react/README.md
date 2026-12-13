@@ -21,8 +21,8 @@ import { UserSettingsCardBlueprint } from '@backstage/plugin-user-settings-react
 const mySettingsCard = UserSettingsCardBlueprint.make({
   name: 'my-settings',
   params: {
-    loader: () =>
-      import('./components/MySettingsCard').then(m => <m.MySettingsCard />),
+    title: 'My Settings',
+    loader: () => import('./components/MySettings').then(m => <m.MySettings />),
   },
 });
 
@@ -32,11 +32,43 @@ export default createFrontendPlugin({
 });
 ```
 
-The cards appear after the built-in cards.
+The blueprint renders your content inside a card with the given title. The cards appear after the built-in cards.
 
-## Building a settings card
+The blueprint accepts the following params:
 
-Use `UserSettingsCard` to build the card. It shows the title as a headline in the card header:
+| Param    | Description                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------- |
+| `loader` | Loads the content to render.                                                                            |
+| `title`  | The title shown in the card header. Either a string or a message selected from a translation ref.       |
+| `noCard` | Set to `true` to render the content directly, without a surrounding card. The default value is `false`. |
+
+To translate the title, select a message from your translation ref:
+
+```tsx
+const mySettingsCard = UserSettingsCardBlueprint.make({
+  name: 'my-settings',
+  params: {
+    title: myPluginTranslationRef('settingsCard.title'),
+    loader: () => import('./components/MySettings').then(m => <m.MySettings />),
+  },
+});
+```
+
+Integrators can override the title in `app-config.yaml`:
+
+```yaml title="app-config.yaml"
+app:
+  extensions:
+    - user-settings-card:my-plugin/my-settings:
+        config:
+          title: Custom Title
+```
+
+If your content fails to render, the error is shown in place of the content. The card and its title stay visible, and the rest of the settings page keeps working. This also applies when you set `noCard`.
+
+## Building a custom settings card
+
+If you set `noCard`, or build settings content outside the **General** tab, use `UserSettingsCard` to render a card that matches the other cards on the settings page. It shows the title as a headline in the card header:
 
 ```tsx title="plugins/my-plugin/src/components/MySettingsCard.tsx"
 import { UserSettingsCard } from '@backstage/plugin-user-settings-react';

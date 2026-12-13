@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { createTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   createExtensionTester,
   renderInTestApp,
@@ -21,12 +22,22 @@ import {
 import { screen } from '@testing-library/react';
 import { UserSettingsCardBlueprint } from './UserSettingsCardBlueprint';
 
+const translationRef = createTranslationRef({
+  id: 'test',
+  messages: { cardTitle: 'Translated title' },
+});
+
+const Broken = (): JSX.Element => {
+  throw new Error('Broken content');
+};
+
 describe('UserSettingsCardBlueprint', () => {
-  it('creates a card that attaches to the general settings tab', async () => {
+  it('renders the content in a card on the general settings tab', async () => {
     const extension = UserSettingsCardBlueprint.make({
       name: 'test',
       params: {
-        loader: async () => <div>Test card</div>,
+        title: 'Test title',
+        loader: async () => <div>Test content</div>,
       },
     });
 
@@ -38,6 +49,84 @@ describe('UserSettingsCardBlueprint', () => {
 
     renderInTestApp(createExtensionTester(extension).reactElement());
 
-    expect(await screen.findByText('Test card')).toBeInTheDocument();
+    expect(await screen.findByText('Test content')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Test title', level: 3 }),
+    ).toBeInTheDocument();
+  });
+
+  it('supports translated titles and titles from configuration', async () => {
+    const extension = UserSettingsCardBlueprint.make({
+      name: 'test',
+      params: {
+        title: translationRef('cardTitle'),
+        loader: async () => <div>Test content</div>,
+      },
+    });
+
+    const translated = renderInTestApp(
+      createExtensionTester(extension).reactElement(),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Translated title' }),
+    ).toBeInTheDocument();
+    translated.unmount();
+
+    renderInTestApp(
+      createExtensionTester(extension, {
+        config: { title: 'Configured title' },
+      }).reactElement(),
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Configured title' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Translated title')).not.toBeInTheDocument();
+  });
+
+  it('renders the content without a card when noCard is set', async () => {
+    const extension = UserSettingsCardBlueprint.make({
+      name: 'test',
+      params: {
+        title: 'Test title',
+        noCard: true,
+        loader: async () => <div>Test content</div>,
+      },
+    });
+
+    renderInTestApp(createExtensionTester(extension).reactElement());
+
+    expect(await screen.findByText('Test content')).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  it('shows content errors in the card and keeps the title', async () => {
+    const extension = UserSettingsCardBlueprint.make({
+      name: 'test',
+      params: {
+        title: 'Test title',
+        loader: async () => <Broken />,
+      },
+    });
+
+    renderInTestApp(createExtensionTester(extension).reactElement());
+
+    expect(await screen.findByText('Broken content')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Test title', level: 3 }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows content errors when noCard is set', async () => {
+    const extension = UserSettingsCardBlueprint.make({
+      name: 'test',
+      params: {
+        noCard: true,
+        loader: async () => <Broken />,
+      },
+    });
+
+    renderInTestApp(createExtensionTester(extension).reactElement());
+
+    expect(await screen.findByText('Broken content')).toBeInTheDocument();
   });
 });
