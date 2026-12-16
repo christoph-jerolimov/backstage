@@ -24,10 +24,12 @@ import { EventsService } from '@backstage/plugin-events-node';
 import { PermissionCriteria } from '@backstage/plugin-permission-common';
 import { TaskFilters } from '@backstage/plugin-scaffolder-node';
 import { TaskState } from './types';
+import { TaskSignalPublisher } from './TaskSignalPublisher';
 
 const createStore = async (
   events?: EventsService,
   recoverTasksEnabled?: boolean,
+  signals?: TaskSignalPublisher,
 ) => {
   const manager = DatabaseManager.fromConfig(
     new ConfigReader({
@@ -46,6 +48,7 @@ const createStore = async (
     database: manager,
     events,
     recoverTasksEnabled,
+    signals,
   });
   return { store, manager };
 };
@@ -630,6 +633,68 @@ describe('DatabaseTaskStore', () => {
     await expect(async () => {
       await store.shutdownTask({ taskId });
     }).rejects.toThrow(ConflictError);
+  });
+
+  it('should publish a signal to the creator for each task status change', async () => {
+    const signalsService = { publish: jest.fn().mockResolvedValue(undefined) };
+    const logger = mockServices.logger.mock();
+    const { store, manager } = await createStore(
+      undefined,
+      undefined,
+      new TaskSignalPublisher({ signals: signalsService, logger }),
+    );
+    const client = await manager.getClient();
+    const signalFor = (message: object) => ({
+      channel: 'scaffolder:task',
+      recipients: { type: 'user', entityRef: 'user:default/me' },
+      message,
+    });
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+
+    const { taskId } = await store.createTask({
+      spec: {} as TaskSpec,
+      createdBy: 'user:default/me',
+    });
+    await store.claimTask();
+    await store.completeTask({
+      taskId,
+      status: 'failed',
+      eventBody: { message: 'failed' },
+    });
+    await store.retryTask({ taskId });
+    await store.claimTask();
+    await client('tasks')
+      .where({ id: taskId })
+      .update({ last_heartbeat_at: new Date(0) });
+    await store.recoverTasks({ timeout: { seconds: 1 } });
+    await flush();
+
+    expect(signalsService.publish.mock.calls.map(([signal]) => signal)).toEqual(
+      [
+        signalFor({ type: 'created', taskId, status: 'open' }),
+        signalFor({ type: 'updated', taskId, status: 'processing' }),
+        signalFor({ type: 'updated', taskId, status: 'failed' }),
+        signalFor({ type: 'updated', taskId, status: 'open' }),
+        signalFor({ type: 'updated', taskId, status: 'processing' }),
+        signalFor({ type: 'updated', taskId, status: 'open' }),
+      ],
+    );
+
+    // Tasks without a creator have nobody to send a signal to
+    signalsService.publish.mockClear();
+    await store.createTask({ spec: {} as TaskSpec });
+    await flush();
+    expect(signalsService.publish).not.toHaveBeenCalled();
+
+    // A failing signal must not fail the task
+    signalsService.publish.mockRejectedValue(new Error('NOPE'));
+    await expect(
+      store.createTask({ spec: {} as TaskSpec, createdBy: 'user:default/me' }),
+    ).resolves.toEqual({ taskId: expect.any(String) });
+    await flush();
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('Failed to publish signal for task'),
+    );
   });
 
   it('should store checkpoints and retrieve task state', async () => {

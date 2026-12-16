@@ -45,6 +45,7 @@ import { trimEventsTillLastRecovery } from './taskRecoveryHelper';
 import { intervalFromNowTill } from './dbUtil';
 import { flattenParams } from '../../service/helpers';
 import { EventsService } from '@backstage/plugin-events-node';
+import { TaskSignalPublisher } from './TaskSignalPublisher';
 import { PermissionCriteria } from '@backstage/plugin-permission-common';
 import {
   isAndCriteria,
@@ -83,6 +84,10 @@ export type DatabaseTaskStoreOptions = {
   database: DatabaseService | Knex;
   events?: EventsService;
   /**
+   * Publishes task status changes as signals to the task creator.
+   */
+  signals?: TaskSignalPublisher;
+  /**
    * Whether automatic task recovery is enabled. When enabled, task secrets are
    * retained until the task reaches a terminal state so that a recovered task
    * can resume. When disabled (the default), secrets are cleared as soon as the
@@ -120,6 +125,7 @@ const parseSqlDateToIsoString = <T>(input: T): T | string => {
 export class DatabaseTaskStore implements TaskStore {
   private readonly db: Knex;
   private readonly events?: EventsService;
+  private readonly signals?: TaskSignalPublisher;
   private readonly recoverTasksEnabled: boolean;
 
   static async create(
@@ -134,6 +140,7 @@ export class DatabaseTaskStore implements TaskStore {
       client,
       options.events,
       options.recoverTasksEnabled ?? false,
+      options.signals,
     );
   }
 
@@ -194,10 +201,12 @@ export class DatabaseTaskStore implements TaskStore {
     client: Knex,
     events: EventsService | undefined,
     recoverTasksEnabled: boolean,
+    signals: TaskSignalPublisher | undefined,
   ) {
     this.db = client;
     this.events = events;
     this.recoverTasksEnabled = recoverTasksEnabled;
+    this.signals = signals;
   }
 
   private getState(task: Pick<RawDbTaskRow, 'id' | 'state'>) {
@@ -419,11 +428,18 @@ export class DatabaseTaskStore implements TaskStore {
       },
     });
 
+    this.signals?.publish({
+      type: 'created',
+      taskId,
+      status: 'open',
+      createdBy: options.createdBy,
+    });
+
     return { taskId };
   }
 
   async claimTask(): Promise<SerializedTask | undefined> {
-    return this.db.transaction(async tx => {
+    const claimedTask = await this.db.transaction(async tx => {
       const [task] = await tx<RawDbTaskRow>('tasks')
         .where({
           status: 'open',
@@ -483,6 +499,17 @@ export class DatabaseTaskStore implements TaskStore {
       const secrets = this.parseTaskSecrets(task);
       return { ...ret, secrets };
     });
+
+    if (claimedTask) {
+      this.signals?.publish({
+        type: 'updated',
+        taskId: claimedTask.id,
+        status: claimedTask.status,
+        createdBy: claimedTask.createdBy,
+      });
+    }
+
+    return claimedTask;
   }
 
   async heartbeatTask(taskId: string): Promise<void> {
@@ -527,6 +554,13 @@ export class DatabaseTaskStore implements TaskStore {
         `Invalid status update of run '${taskId}' to status '${status}'`,
       );
     }
+
+    // Set once the status has been updated, so that the signal is only
+    // published after the transaction has been committed.
+    const update: { done: boolean; createdBy: string | null } = {
+      done: false,
+      createdBy: null,
+    };
 
     await this.db.transaction(async tx => {
       const [task] = await tx<RawDbTaskRow>('tasks')
@@ -579,6 +613,9 @@ export class DatabaseTaskStore implements TaskStore {
             body: JSON.stringify(eventBody),
           })
           .returning('id');
+
+        update.done = true;
+        update.createdBy = task.created_by;
       };
 
       if (status === 'cancelled') {
@@ -607,6 +644,15 @@ export class DatabaseTaskStore implements TaskStore {
         status: oldStatus,
       });
     });
+
+    if (update.done) {
+      this.signals?.publish({
+        type: 'updated',
+        taskId,
+        status,
+        createdBy: update.createdBy,
+      });
+    }
   }
 
   async emitLogEvent(
@@ -763,7 +809,7 @@ export class DatabaseTaskStore implements TaskStore {
   }): Promise<void> {
     const { secrets, taskId } = options;
 
-    await this.db.transaction(async tx => {
+    const createdBy = await this.db.transaction(async tx => {
       const updateCount = await tx<RawDbTaskRow>('tasks')
         .where('id', taskId)
         .whereIn('status', ['cancelled', 'completed', 'failed', 'skipped'])
@@ -779,7 +825,7 @@ export class DatabaseTaskStore implements TaskStore {
 
       const [task] = await tx<RawDbTaskRow>('tasks')
         .where('id', taskId)
-        .select('id', 'spec');
+        .select('id', 'spec', 'created_by');
       const taskSpec = JSON.parse(task.spec) as TaskSpec;
 
       /**
@@ -801,13 +847,22 @@ export class DatabaseTaskStore implements TaskStore {
             taskSpec.EXPERIMENTAL_recovery?.EXPERIMENTAL_strategy ?? 'none',
         }),
       });
+
+      return task.created_by;
+    });
+
+    this.signals?.publish({
+      type: 'updated',
+      taskId,
+      status: 'open',
+      createdBy,
     });
   }
 
   async recoverTasks(
     options: TaskStoreRecoverTaskOptions,
   ): Promise<{ ids: string[] }> {
-    const taskIdsToRecover: string[] = [];
+    const tasksToRecover: { id: string; createdBy: string | null }[] = [];
     const timeoutS = Duration.fromObject(options.timeout).as('seconds');
 
     await this.db.transaction(async tx => {
@@ -821,10 +876,12 @@ export class DatabaseTaskStore implements TaskStore {
             status: 'open',
             last_heartbeat_at: this.db.fn.now(),
           },
-          ['id', 'spec'],
+          ['id', 'spec', 'created_by'],
         );
 
-      taskIdsToRecover.push(...result.map(i => i.id));
+      tasksToRecover.push(
+        ...result.map(i => ({ id: i.id, createdBy: i.created_by })),
+      );
 
       for (const { id, spec } of result) {
         const taskSpec = JSON.parse(spec as string) as TaskSpec;
@@ -852,6 +909,15 @@ export class DatabaseTaskStore implements TaskStore {
       }
     });
 
-    return { ids: taskIdsToRecover };
+    for (const { id, createdBy } of tasksToRecover) {
+      this.signals?.publish({
+        type: 'updated',
+        taskId: id,
+        status: 'open',
+        createdBy,
+      });
+    }
+
+    return { ids: tasksToRecover.map(({ id }) => id) };
   }
 }

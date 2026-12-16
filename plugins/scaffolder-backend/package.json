@@ -75,6 +75,7 @@
     "@backstage/plugin-permission-node": "workspace:^",
     "@backstage/plugin-scaffolder-common": "workspace:^",
     "@backstage/plugin-scaffolder-node": "workspace:^",
+    "@backstage/plugin-signals-node": "workspace:^",
     "@backstage/types": "workspace:^",
     "@types/luxon": "^3.0.0",
     "express": "^4.22.0",
