@@ -14,16 +14,13 @@
  * limitations under the License.
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '@backstage/e2e-test-utils/playwright';
 
 test('Should not throw `ResizeObserver loop completed with undelivered notifications`', async ({
+  backstage,
   page,
 }) => {
-  await page.goto('/');
-
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
+  await backstage.signInAsGuest();
 
   await page.goto('/home');
   await expect(
@@ -35,19 +32,11 @@ test('Should not throw `ResizeObserver loop completed with undelivered notificat
   ).not.toBeVisible();
 });
 
-test('Should render the home page', async ({ page }) => {
-  await page.goto('/');
-
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
+test('Should render the home page', async ({ backstage, page }) => {
+  await backstage.signInAsGuest();
 
   // Wait for sign-in to complete
-  await expect(
-    page
-      .getByRole('navigation', { name: 'sidebar nav' })
-      .getByRole('link', { name: 'Catalog' }),
-  ).toBeVisible();
+  await expect(backstage.sidebar.item('Catalog')).toBeVisible();
 
   await page.goto('/home');
   // The home page should render with the custom homepage grid

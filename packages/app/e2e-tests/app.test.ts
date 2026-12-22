@@ -14,22 +14,40 @@
  * limitations under the License.
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '@backstage/e2e-test-utils/playwright';
 
-test('App should render the welcome page', async ({ page }) => {
-  await page.goto('/');
-
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
+test('App should render the welcome page', async ({ backstage }) => {
+  await backstage.signInAsGuest();
 
   // Verify the sidebar navigation is visible after sign-in
-  await expect(
-    page
-      .getByRole('navigation', { name: 'sidebar nav' })
-      .getByRole('link', { name: 'Catalog', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('link', { name: 'APIs', exact: true }),
-  ).toBeVisible();
+  await expect(backstage.sidebar.item('Catalog')).toBeVisible();
+  await expect(backstage.sidebar.item('APIs')).toBeVisible();
+});
+
+test('App should navigate through the sidebar', async ({ backstage, page }) => {
+  await backstage.signInAsGuest();
+
+  await backstage.sidebar.navigateTo('APIs');
+  await expect(page).toHaveURL(/\/api-docs/);
+
+  await backstage.sidebar.navigateTo('Catalog');
+  await expect(page).toHaveURL(/\/catalog/);
+});
+
+test('App should switch theme', async ({ backstage, page }) => {
+  const body = page.locator('body');
+
+  // Selected before the app is loaded
+  await backstage.settings.setTheme('dark');
+  await backstage.signInAsGuest();
+  await expect(body).toHaveAttribute('data-theme-mode', 'dark');
+
+  // Selected while the app is running
+  await backstage.settings.setTheme('light');
+  await expect(body).toHaveAttribute('data-theme-mode', 'light');
+
+  // Kept when the page is loaded again
+  await page.reload();
+  await expect(backstage.sidebar.item('Catalog')).toBeVisible();
+  await expect(body).toHaveAttribute('data-theme-mode', 'light');
 });

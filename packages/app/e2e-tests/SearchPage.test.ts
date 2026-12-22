@@ -14,21 +14,13 @@
  * limitations under the License.
  */
 
-import { test, expect } from '@playwright/test';
+import { test, expect } from '@backstage/e2e-test-utils/playwright';
 
-test('the results are rendered as expected', async ({ page }) => {
-  await page.goto('/');
-
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
+test('the results are rendered as expected', async ({ backstage, page }) => {
+  await backstage.signInAsGuest();
 
   // Wait for sign-in to complete before navigating
-  await expect(
-    page
-      .getByRole('navigation', { name: 'sidebar nav' })
-      .getByRole('link', { name: 'Catalog' }),
-  ).toBeVisible();
+  await expect(backstage.sidebar.item('Catalog')).toBeVisible();
 
   // Set up route interception BEFORE navigating to the search page
   await page.route(`**/api/search/query?term=*`, async route => {

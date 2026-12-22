@@ -3054,7 +3054,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@backstage/e2e-test-utils@workspace:*, @backstage/e2e-test-utils@workspace:packages/e2e-test-utils":
+"@backstage/e2e-test-utils@workspace:*, @backstage/e2e-test-utils@workspace:^, @backstage/e2e-test-utils@workspace:packages/e2e-test-utils":
   version: 0.0.0-use.local
   resolution: "@backstage/e2e-test-utils@workspace:packages/e2e-test-utils"
   dependencies:
@@ -28032,6 +28032,7 @@ __metadata:
     "@backstage/core-compat-api": "workspace:^"
     "@backstage/core-components": "workspace:^"
     "@backstage/core-plugin-api": "workspace:^"
+    "@backstage/e2e-test-utils": "workspace:^"
     "@backstage/frontend-app-api": "workspace:^"
     "@backstage/frontend-defaults": "workspace:^"
     "@backstage/frontend-plugin-api": "workspace:^"

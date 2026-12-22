@@ -16,3 +16,12 @@
 
 export { generateProjects } from './generateProjects';
 export { failOnBrowserErrors } from './failOnBrowserErrors';
+export { createBackstagePage } from './BackstagePage';
+export type {
+  BackstagePage,
+  BackstageSettings,
+  BackstageSidebar,
+  SignInAsGuestOptions,
+} from './BackstagePage';
+export { test, expect } from './test';
+export type { BackstageFixtures } from './test';
