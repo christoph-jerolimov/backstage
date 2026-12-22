@@ -26,7 +26,7 @@ import {
 import { useApi, useRouteRef } from '@backstage/core-plugin-api';
 import { CatalogFilterLayout } from '@backstage/plugin-catalog-react';
 import useAsync from 'react-use/esm/useAsync';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   scaffolderApiRef,
   ScaffolderTask,
@@ -48,6 +48,7 @@ import { ScaffolderPageContextMenu } from '@backstage/plugin-scaffolder-react/al
 import { useNavigate } from 'react-router-dom';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { scaffolderTranslationRef } from '../../translation';
+import { TaskList, useLiveTaskList } from './useLiveTaskList';
 
 export interface MyTaskPageProps {
   initiallySelectedFilter?: 'owned' | 'all';
@@ -69,7 +70,7 @@ export const ListTaskPageContent = (props: MyTaskPageProps) => {
   const rootLink = useRouteRef(rootRouteRef);
 
   const [ownerFilter, setOwnerFilter] = useState(initiallySelectedFilter);
-  const { value, loading, error } = useAsync(() => {
+  const fetchTasks = useCallback((): Promise<TaskList> => {
     if (scaffolderApi.listTasks) {
       return scaffolderApi.listTasks?.({
         filterByOwnership: ownerFilter,
@@ -85,6 +86,18 @@ export const ListTaskPageContent = (props: MyTaskPageProps) => {
 
     return Promise.resolve({ tasks: [], totalTasks: 0 });
   }, [scaffolderApi, ownerFilter, limit, page]);
+
+  const { value, loading, error } = useAsync(fetchTasks, [fetchTasks]);
+  const fetchTask = useCallback(
+    (taskId: string) => scaffolderApi.getTask(taskId),
+    [scaffolderApi],
+  );
+  const liveTasks = useLiveTaskList({
+    tasks: value,
+    page,
+    fetchTasks,
+    fetchTask,
+  });
 
   if (loading) {
     return <Progress />;
@@ -127,9 +140,9 @@ export const ListTaskPageContent = (props: MyTaskPageProps) => {
           }}
           onPageChange={newPage => setPage(newPage)}
           options={{ pageSize: limit, emptyRowsWhenPaging: false }}
-          data={value?.tasks ?? []}
+          data={liveTasks?.tasks ?? []}
           page={page}
-          totalCount={value?.totalTasks ?? 0}
+          totalCount={liveTasks?.totalTasks ?? 0}
           title={t('listTaskPage.content.tableTitle')}
           columns={[
             {

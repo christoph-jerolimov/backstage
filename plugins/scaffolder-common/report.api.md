@@ -56,6 +56,9 @@ export type LogEvent = {
 };
 
 // @public
+export const SCAFFOLDER_TASK_SIGNAL_CHANNEL = 'scaffolder:task';
+
+// @public
 export interface ScaffolderApi {
   // (undocumented)
   autocomplete(
@@ -333,6 +336,13 @@ export type ScaffolderTaskOutput = {
   text?: ScaffolderOutputText[];
 } & {
   [key: string]: unknown;
+};
+
+// @public
+export type ScaffolderTaskSignal = {
+  type: 'created' | 'updated';
+  taskId: string;
+  status: ScaffolderTaskStatus;
 };
 
 // @public (undocumented)
