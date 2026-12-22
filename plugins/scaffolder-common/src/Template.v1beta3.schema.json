@@ -257,6 +257,14 @@
                     "type": ["string", "boolean"],
                     "description": "A templated condition that skips the step when evaluated to false. If the condition is true or not defined, the step is executed. The condition is true, if the input is not `false`, `undefined`, `null`, `\"\"`, `0`, or `[]`."
                   },
+                  "each": {
+                    "type": ["string", "array", "object"],
+                    "description": "A templated value that runs the step once for every item of an array, or every property of an object. It must be, or resolve to, an array or an object. The current item is available as `each.key` and `each.value` in the `input` and `if` of the step.",
+                    "examples": [
+                      "${{ parameters.environments }}",
+                      ["staging", "production"]
+                    ]
+                  },
                   "backstage:permissions": {
                     "type": "object",
                     "description": "Object used for authorizing the step",

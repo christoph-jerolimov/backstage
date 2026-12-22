@@ -162,6 +162,26 @@ describe('templateEntityV1beta3Validator', () => {
     expect(() => validator(entity)).toThrow(/if/);
   });
 
+  it('validates each on steps', async () => {
+    expect(validator(entity)).toBe(entity);
+
+    for (const each of [
+      '${{ parameters.environments }}',
+      ['staging', 'production'],
+      [{ name: 'staging', replicas: 1 }],
+      { staging: 1, production: 3 },
+    ]) {
+      (entity as any).spec.steps[0].each = each;
+      expect(validator(entity)).toBe(entity);
+    }
+
+    const validate = () => validator(entity);
+    for (const each of [true, 7, null]) {
+      (entity as any).spec.steps[0].each = each;
+      expect(validate).toThrow(/each/);
+    }
+  });
+
   it('rejects parameters with wrong backstage:permissions', async () => {
     (entity.spec.parameters as TemplateParametersV1beta3)[
       'backstage:permissions'

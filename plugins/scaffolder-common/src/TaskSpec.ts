@@ -95,9 +95,11 @@ export interface TaskStep {
    */
   if?: string | boolean;
   /**
-   * Run step repeatedly
+   * Runs the step once for every item of an array, or every property of an
+   * object. Either a templated string that resolves to an array or object, or
+   * an inline array or object.
    */
-  each?: string | JsonArray;
+  each?: string | JsonArray | JsonObject;
 }
 
 /**
