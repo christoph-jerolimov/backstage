@@ -15,16 +15,16 @@
  */
 
 import { ReactNode, useEffect, useState } from 'react';
-import {
-  identityApiRef,
-  ProfileInfo,
-  useApi,
-} from '@backstage/frontend-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { impersonateUserPermission } from '@backstage/plugin-impersonation-common';
 import { usePermission } from '@backstage/plugin-permission-react';
 import { Button, Select, Text } from '@backstage/ui';
 import { RiUserSharedLine } from '@remixicon/react';
-import { impersonationApiRef, ImpersonationSession } from '../api';
+import {
+  impersonationApiRef,
+  ImpersonationSession,
+  ImpersonationStatus,
+} from '../api';
 import { useUserOptions } from './useUserOptions';
 import styles from './ImpersonationHeader.module.css';
 
@@ -41,31 +41,14 @@ function describeError(error: Error): string {
 }
 
 /**
- * Shown while signed in as another user, with options to switch back to the
- * original user or to sign out.
+ * Shown while acting as another user, with options to switch back to the
+ * signed in user or to sign out.
  */
 function ActiveImpersonationHeader(props: { session: ImpersonationSession }) {
   const { session } = props;
   const impersonationApi = useApi(impersonationApiRef);
-  const identityApi = useApi(identityApiRef);
-  const [profile, setProfile] = useState<ProfileInfo>();
   const [error, setError] = useState<Error>();
   const [pendingAction, setPendingAction] = useState<'switch' | 'signOut'>();
-
-  useEffect(() => {
-    let cancelled = false;
-    identityApi.getProfileInfo().then(
-      result => {
-        if (!cancelled) {
-          setProfile(result);
-        }
-      },
-      () => {},
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [identityApi]);
 
   const run = (action: 'switch' | 'signOut', fn: () => Promise<void>) => {
     setPendingAction(action);
@@ -76,6 +59,8 @@ function ActiveImpersonationHeader(props: { session: ImpersonationSession }) {
     });
   };
 
+  const { displayName } = session.profile;
+
   return (
     <div
       className={`${styles.header} ${styles.active}`}
@@ -85,8 +70,8 @@ function ActiveImpersonationHeader(props: { session: ImpersonationSession }) {
       <RiUserSharedLine size={16} aria-hidden />
       <Text variant="body-medium">
         You are signed in as{' '}
-        <strong>{profile?.displayName ?? session.userEntityRef}</strong>
-        {profile?.displayName && <> ({session.userEntityRef})</>}
+        <strong>{displayName ?? session.userEntityRef}</strong>
+        {displayName && <> ({session.userEntityRef})</>}
       </Text>
       {error && (
         <Text variant="body-medium" color="danger">
@@ -110,7 +95,7 @@ function ActiveImpersonationHeader(props: { session: ImpersonationSession }) {
         size="small"
         isPending={pendingAction === 'signOut'}
         isDisabled={pendingAction !== undefined}
-        onPress={() => run('signOut', () => identityApi.signOut())}
+        onPress={() => run('signOut', () => impersonationApi.signOut())}
       >
         Sign out
       </Button>
@@ -120,15 +105,15 @@ function ActiveImpersonationHeader(props: { session: ImpersonationSession }) {
 
 /**
  * Shown to users that are allowed to impersonate, with a select for picking
- * the user to sign in as.
+ * the user to switch to.
  */
-function StartImpersonationHeader() {
+function StartImpersonationHeader(props: { initialError?: Error }) {
   const impersonationApi = useApi(impersonationApiRef);
   const { allowed } = usePermission({ permission: impersonateUserPermission });
   const users = useUserOptions();
   const [selected, setSelected] = useState<string>();
   const [isPending, setPending] = useState(false);
-  const [error, setError] = useState(impersonationApi.getError());
+  const [error, setError] = useState(props.initialError);
 
   if (!allowed) {
     if (!error) {
@@ -204,15 +189,34 @@ function StartImpersonationHeader() {
  */
 export function ImpersonationHeader() {
   const impersonationApi = useApi(impersonationApiRef);
-  const session = impersonationApi.getSession();
+  const [status, setStatus] = useState<ImpersonationStatus>();
 
-  if (session) {
-    return <ActiveImpersonationHeader session={session} />;
-  }
-  if (!impersonationApi.isAvailable()) {
+  useEffect(() => {
+    let cancelled = false;
+    impersonationApi.getStatus().then(
+      result => {
+        if (!cancelled) {
+          setStatus(result);
+        }
+      },
+      error => {
+        if (!cancelled) {
+          setStatus({ error: toError(error) });
+        }
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [impersonationApi]);
+
+  if (!status) {
     return null;
   }
-  return <StartImpersonationHeader />;
+  if (status.session) {
+    return <ActiveImpersonationHeader session={status.session} />;
+  }
+  return <StartImpersonationHeader initialError={status.error} />;
 }
 
 /**

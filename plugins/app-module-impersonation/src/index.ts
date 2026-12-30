@@ -15,12 +15,15 @@
  */
 
 /**
- * An app module that lets permitted users sign in as another user.
+ * An app module that lets permitted users switch to another user.
  *
  * @packageDocumentation
  */
 
 export { appModuleImpersonation as default } from './module';
-export { withImpersonation } from './components/withImpersonation';
 export { impersonationApiRef } from './api';
-export type { ImpersonationApi, ImpersonationSession } from './api';
+export type {
+  ImpersonationApi,
+  ImpersonationSession,
+  ImpersonationStatus,
+} from './api';

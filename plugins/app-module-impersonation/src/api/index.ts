@@ -18,5 +18,6 @@ export { impersonationApiRef } from './ImpersonationApi';
 export type {
   ImpersonationApi,
   ImpersonationSession,
+  ImpersonationStatus,
 } from './ImpersonationApi';
 export { DefaultImpersonationApi } from './DefaultImpersonationApi';

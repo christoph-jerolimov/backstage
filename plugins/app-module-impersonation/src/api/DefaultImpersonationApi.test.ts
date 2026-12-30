@@ -31,18 +31,19 @@ describe('DefaultImpersonationApi', () => {
   function setup() {
     const storage = window.sessionStorage;
     const reload = jest.fn();
-    const actor = mockApis.identity({
+    const identityApi = mockApis.identity({
       userEntityRef: 'user:default/admin',
       token: 'admin-token',
       displayName: 'Admin',
     });
-    jest.spyOn(actor, 'signOut');
+    jest.spyOn(identityApi, 'signOut');
     const api = new DefaultImpersonationApi({
       discoveryApi: mockApis.discovery(),
+      identityApi,
       storage,
       reload,
     });
-    return { api, actor, storage, reload };
+    return { api, identityApi, storage, reload };
   }
 
   beforeEach(() => {
@@ -85,23 +86,12 @@ describe('DefaultImpersonationApi', () => {
     );
   });
 
-  it('passes the signed in user through until an impersonation is started', async () => {
-    const { api, actor, storage, reload } = setup();
+  it('acts as the signed in user until an impersonation is started', async () => {
+    const { api, storage, reload } = setup();
 
-    expect(api.isAvailable()).toBe(false);
-    await expect(api.impersonate('user:default/jane')).rejects.toThrow(
-      'Impersonation is not available',
-    );
-
-    const identity = await api.createIdentityApi(actor);
-    expect(api.isAvailable()).toBe(true);
-    expect(api.getSession()).toBeUndefined();
-    expect(api.getError()).toBeUndefined();
-    await expect(identity.getCredentials()).resolves.toEqual({
+    await expect(api.getStatus()).resolves.toEqual({});
+    await expect(api.getCredentials()).resolves.toEqual({
       token: 'admin-token',
-    });
-    await expect(identity.getBackstageIdentity()).resolves.toMatchObject({
-      userEntityRef: 'user:default/admin',
     });
     expect(requests).toEqual([]);
 
@@ -124,31 +114,25 @@ describe('DefaultImpersonationApi', () => {
   });
 
   it('acts as the impersonated user after a reload', async () => {
-    const { api, actor, storage, reload } = setup();
+    const { api, identityApi, storage, reload } = setup();
     storage.setItem(STORAGE_KEY, 'user:default/jane');
     expiresInSeconds = 60;
 
-    const identity = await api.createIdentityApi(actor);
-    expect(api.getSession()).toEqual({
-      userEntityRef: 'user:default/jane',
-      actorUserEntityRef: 'user:default/admin',
-    });
-    await expect(identity.getProfileInfo()).resolves.toEqual({
-      displayName: 'Jane Doe',
-    });
-    await expect(identity.getBackstageIdentity()).resolves.toEqual({
-      type: 'user',
-      userEntityRef: 'user:default/jane',
-      ownershipEntityRefs: ['user:default/jane'],
+    await expect(api.getStatus()).resolves.toEqual({
+      session: {
+        userEntityRef: 'user:default/jane',
+        profile: { displayName: 'Jane Doe' },
+        actorUserEntityRef: 'user:default/admin',
+      },
     });
     expect(requests).toHaveLength(1);
 
-    // The session is about to expire, so it's refreshed once for all callers
+    // The token is about to expire, so it's refreshed once for all callers
     expiresInSeconds = 3600;
     await expect(
-      Promise.all([identity.getCredentials(), identity.getCredentials()]),
+      Promise.all([api.getCredentials(), api.getCredentials()]),
     ).resolves.toEqual([{ token: 'jane-token-2' }, { token: 'jane-token-2' }]);
-    await expect(identity.getCredentials()).resolves.toEqual({
+    await expect(api.getCredentials()).resolves.toEqual({
       token: 'jane-token-2',
     });
     expect(requests).toHaveLength(2);
@@ -159,24 +143,23 @@ describe('DefaultImpersonationApi', () => {
     expect(reload).toHaveBeenCalledTimes(1);
 
     storage.setItem(STORAGE_KEY, 'user:default/jane');
-    await identity.signOut();
+    await api.signOut();
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
-    expect(actor.signOut).toHaveBeenCalledTimes(1);
+    expect(identityApi.signOut).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to the signed in user if the impersonation can not be resumed', async () => {
-    const { api, actor, storage } = setup();
+    const { api, storage } = setup();
     storage.setItem(STORAGE_KEY, 'user:default/other');
 
-    const identity = await api.createIdentityApi(actor);
-
-    expect(api.getSession()).toBeUndefined();
-    expect(api.getError()).toMatchObject({
-      name: 'ResponseError',
-      cause: { message: 'Nope' },
+    await expect(api.getStatus()).resolves.toEqual({
+      error: expect.objectContaining({
+        name: 'ResponseError',
+        cause: expect.objectContaining({ message: 'Nope' }),
+      }),
     });
     expect(storage.getItem(STORAGE_KEY)).toBeNull();
-    await expect(identity.getCredentials()).resolves.toEqual({
+    await expect(api.getCredentials()).resolves.toEqual({
       token: 'admin-token',
     });
   });

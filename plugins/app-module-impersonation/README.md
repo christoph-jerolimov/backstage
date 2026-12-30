@@ -1,10 +1,10 @@
 # @backstage/plugin-app-module-impersonation
 
-An app module that lets permitted users sign in as another user, to see Backstage the way that user sees it.
+An app module that lets permitted users switch to another user after signing in, to see Backstage the way that user sees it.
 
 The module adds a header above the app:
 
-- Users that are allowed to impersonate can pick a user from the catalog and sign in as them.
+- Users that are allowed to impersonate can pick a user from the catalog and switch to them.
 - While signed in as another user, the header shows who that is, with options to switch back to the original user or to sign out completely.
 
 Other users don't see the header.
@@ -34,36 +34,10 @@ const app = createApp({
 });
 ```
 
-### Set up the sign-in page
-
-The app only accepts the identity of the user from the sign-in page. Wrap the component of your sign-in page with `withImpersonation` to let the module switch that identity:
-
-```tsx
-import { createFrontendModule } from '@backstage/frontend-plugin-api';
-import { SignInPageBlueprint } from '@backstage/plugin-app-react';
-import { withImpersonation } from '@backstage/plugin-app-module-impersonation';
-
-const signInPage = SignInPageBlueprint.make({
-  params: {
-    loader: async () => {
-      const { SignInPage } = await import('@backstage/plugin-auth-react');
-      return withImpersonation(props => (
-        <SignInPage {...props} providers={['guest']} />
-      ));
-    },
-  },
-});
-
-export const appModuleSignIn = createFrontendModule({
-  pluginId: 'app',
-  extensions: [signInPage],
-});
-```
-
-This step is needed until the app offers an extension point for it. The header is not shown in apps where the sign-in page isn't wrapped.
-
 ## Behavior
 
+- While impersonating, requests from the app to the backend are made as the impersonated user, and permissions are checked for that user. The module replaces the fetch and permission APIs of the app to do this, so it can't be combined with other replacements of those APIs.
+- The identity of the signed in user is unchanged. Parts of the app that read it directly, such as the profile in the settings or filters for what the user owns, still reflect the signed in user.
 - Switching user reloads the page, so that everything is loaded again as the new user.
 - An impersonation is limited to the browser tab it was started in, and ends when the tab is closed or the user signs out.
 - The users in the header are loaded from the catalog when the list is opened, and are searched as you type.

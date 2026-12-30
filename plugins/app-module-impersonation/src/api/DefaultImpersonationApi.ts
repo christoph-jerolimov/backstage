@@ -15,25 +15,26 @@
  */
 
 import {
-  BackstageUserIdentity,
   DiscoveryApi,
   IdentityApi,
   ProfileInfo,
 } from '@backstage/frontend-plugin-api';
 import { ResponseError } from '@backstage/errors';
-import { ImpersonationApi, ImpersonationSession } from './ImpersonationApi';
+import { ImpersonationApi, ImpersonationStatus } from './ImpersonationApi';
 
 const STORAGE_KEY = '@backstage/plugin-app-module-impersonation:user';
 
 // Tokens are refreshed when they have less than this long left to live
 const TOKEN_EXPIRY_MARGIN_MS = 3 * 60 * 1000;
 
-type ImpersonatedIdentity = {
+type ImpersonatedUser = {
   token: string;
   expiresAt?: number;
-  identity: BackstageUserIdentity;
+  userEntityRef: string;
   profile: ProfileInfo;
 };
+
+type State = ImpersonationStatus & { impersonated?: ImpersonatedUser };
 
 /**
  * The default implementation of the {@link ImpersonationApi}.
@@ -41,54 +42,69 @@ type ImpersonatedIdentity = {
  * @remarks
  *
  * The user to impersonate is kept in session storage, which limits the
- * impersonation to the current browser tab. It is exchanged for a session
- * through the impersonation auth provider each time the page loads, using the
- * credentials of the user that originally signed in.
+ * impersonation to the current browser tab. It is exchanged for a token
+ * through the impersonation auth provider, using the credentials of the user
+ * that signed in.
  *
  * @internal
  */
 export class DefaultImpersonationApi implements ImpersonationApi {
   readonly #discoveryApi: DiscoveryApi;
+  readonly #identityApi: IdentityApi;
   readonly #storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
   readonly #reload: () => void;
 
-  #actorIdentityApi?: IdentityApi;
-  #actorUserEntityRef?: string;
-  #impersonated?: ImpersonatedIdentity;
-  #pendingRefresh?: Promise<ImpersonatedIdentity>;
-  #error?: Error;
+  #state?: Promise<State>;
+  #pendingRefresh?: Promise<ImpersonatedUser>;
 
   constructor(options: {
     discoveryApi: DiscoveryApi;
+    /** The identity of the user that signed in. */
+    identityApi: IdentityApi;
     storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
     reload?: () => void;
   }) {
     this.#discoveryApi = options.discoveryApi;
+    this.#identityApi = options.identityApi;
     this.#storage = options.storage ?? window.sessionStorage;
     this.#reload = options.reload ?? (() => window.location.reload());
   }
 
-  isAvailable(): boolean {
-    return Boolean(this.#actorIdentityApi);
+  async getStatus(): Promise<ImpersonationStatus> {
+    const { session, error } = await this.#getState();
+    return { session, error };
   }
 
-  getSession(): ImpersonationSession | undefined {
-    if (!this.#impersonated || !this.#actorUserEntityRef) {
-      return undefined;
+  async getCredentials(): Promise<{ token?: string }> {
+    const state = await this.#getState();
+    if (!state.impersonated) {
+      return this.#identityApi.getCredentials();
     }
-    return {
-      userEntityRef: this.#impersonated.identity.userEntityRef,
-      actorUserEntityRef: this.#actorUserEntityRef,
-    };
-  }
 
-  getError(): Error | undefined {
-    return this.#error;
+    const current = state.impersonated;
+    if (
+      current.expiresAt === undefined ||
+      current.expiresAt - Date.now() > TOKEN_EXPIRY_MARGIN_MS
+    ) {
+      return { token: current.token };
+    }
+
+    if (!this.#pendingRefresh) {
+      this.#pendingRefresh = this.#fetchImpersonatedUser(current.userEntityRef)
+        .then(refreshed => {
+          state.impersonated = refreshed;
+          return refreshed;
+        })
+        .finally(() => {
+          this.#pendingRefresh = undefined;
+        });
+    }
+    return { token: (await this.#pendingRefresh).token };
   }
 
   async impersonate(userEntityRef: string): Promise<void> {
     // Verifies that the switch is allowed before committing to it
-    await this.#fetchImpersonatedIdentity(userEntityRef);
+    await this.#fetchImpersonatedUser(userEntityRef);
     this.#storage.setItem(STORAGE_KEY, userEntityRef);
     this.#reload();
   }
@@ -98,84 +114,48 @@ export class DefaultImpersonationApi implements ImpersonationApi {
     this.#reload();
   }
 
-  async createIdentityApi(identityApi: IdentityApi): Promise<IdentityApi> {
-    this.#actorIdentityApi = identityApi;
+  async signOut(): Promise<void> {
+    this.#storage.removeItem(STORAGE_KEY);
+    await this.#identityApi.signOut();
+  }
 
+  #getState(): Promise<State> {
+    this.#state ??= this.#loadState();
+    return this.#state;
+  }
+
+  async #loadState(): Promise<State> {
     const userEntityRef = this.#storage.getItem(STORAGE_KEY);
-    if (userEntityRef) {
-      try {
-        const actor = await identityApi.getBackstageIdentity();
-        this.#actorUserEntityRef = actor.userEntityRef;
-        this.#impersonated = await this.#fetchImpersonatedIdentity(
-          userEntityRef,
-        );
-      } catch (error) {
-        // Fall back to the original user, for example if the permission to
-        // impersonate has been revoked or the user no longer exists.
-        this.#storage.removeItem(STORAGE_KEY);
-        this.#error = error instanceof Error ? error : new Error(String(error));
-      }
+    if (!userEntityRef) {
+      return {};
     }
-
-    if (!this.#impersonated) {
+    try {
+      const actor = await this.#identityApi.getBackstageIdentity();
+      const impersonated = await this.#fetchImpersonatedUser(userEntityRef);
       return {
-        getProfileInfo: () => identityApi.getProfileInfo(),
-        getBackstageIdentity: () => identityApi.getBackstageIdentity(),
-        getCredentials: () => identityApi.getCredentials(),
-        signOut: options => identityApi.signOut(options),
+        impersonated,
+        session: {
+          userEntityRef: impersonated.userEntityRef,
+          profile: impersonated.profile,
+          actorUserEntityRef: actor.userEntityRef,
+        },
+      };
+    } catch (error) {
+      // Fall back to the signed in user, for example if the permission to
+      // impersonate has been revoked or the user no longer exists.
+      this.#storage.removeItem(STORAGE_KEY);
+      return {
+        error: error instanceof Error ? error : new Error(String(error)),
       };
     }
-
-    return {
-      getProfileInfo: async () => this.#impersonated!.profile,
-      getBackstageIdentity: async () => this.#impersonated!.identity,
-      getCredentials: async () => {
-        const { token } = await this.#getFreshImpersonatedIdentity();
-        return { token };
-      },
-      signOut: async options => {
-        this.#storage.removeItem(STORAGE_KEY);
-        await identityApi.signOut(options);
-      },
-    };
   }
 
-  async #getFreshImpersonatedIdentity(): Promise<ImpersonatedIdentity> {
-    const current = this.#impersonated!;
-    if (
-      current.expiresAt === undefined ||
-      current.expiresAt - Date.now() > TOKEN_EXPIRY_MARGIN_MS
-    ) {
-      return current;
-    }
-
-    if (!this.#pendingRefresh) {
-      this.#pendingRefresh = this.#fetchImpersonatedIdentity(
-        current.identity.userEntityRef,
-      )
-        .then(refreshed => {
-          this.#impersonated = refreshed;
-          return refreshed;
-        })
-        .finally(() => {
-          this.#pendingRefresh = undefined;
-        });
-    }
-    return this.#pendingRefresh;
-  }
-
-  async #fetchImpersonatedIdentity(
+  async #fetchImpersonatedUser(
     userEntityRef: string,
-  ): Promise<ImpersonatedIdentity> {
-    if (!this.#actorIdentityApi) {
-      throw new Error(
-        'Impersonation is not available, the sign-in page has not been set up for it',
-      );
-    }
-
-    // The request is made as the user that originally signed in, so it must
-    // not go through the fetch API, which uses the identity of the app.
-    const { token } = await this.#actorIdentityApi.getCredentials();
+  ): Promise<ImpersonatedUser> {
+    // The request is made as the user that signed in, so it must not go
+    // through the fetch API, which uses the credentials from this API.
+    const { token } = await this.#identityApi.getCredentials();
     const baseUrl = await this.#discoveryApi.getBaseUrl('auth');
     const response = await fetch(`${baseUrl}/impersonation/refresh`, {
       method: 'POST',
@@ -196,7 +176,7 @@ export class DefaultImpersonationApi implements ImpersonationApi {
         typeof backstageIdentity.expiresInSeconds === 'number'
           ? Date.now() + backstageIdentity.expiresInSeconds * 1000
           : undefined,
-      identity: backstageIdentity.identity,
+      userEntityRef: backstageIdentity.identity.userEntityRef,
       profile: profile ?? {},
     };
   }

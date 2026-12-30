@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createApiRef, IdentityApi } from '@backstage/frontend-plugin-api';
+import { createApiRef, ProfileInfo } from '@backstage/frontend-plugin-api';
 
 /**
  * Describes an active impersonation.
@@ -22,57 +22,71 @@ import { createApiRef, IdentityApi } from '@backstage/frontend-plugin-api';
  * @public
  */
 export type ImpersonationSession = {
-  /** The entity ref of the user that the app is currently signed in as. */
+  /** The entity ref of the user that is being impersonated. */
   userEntityRef: string;
-  /** The entity ref of the user that originally signed in. */
+  /** The profile of the user that is being impersonated. */
+  profile: ProfileInfo;
+  /** The entity ref of the user that signed in. */
   actorUserEntityRef: string;
 };
 
 /**
- * Lets a signed in user switch to another user and back again.
+ * The impersonation status of the app.
+ *
+ * @public
+ */
+export type ImpersonationStatus = {
+  /**
+   * The active impersonation, or `undefined` if the app acts as the user that
+   * signed in.
+   */
+  session?: ImpersonationSession;
+  /**
+   * The reason a previously started impersonation could not be resumed when
+   * the page loaded, if any.
+   */
+  error?: Error;
+};
+
+/**
+ * Lets the signed in user switch to another user and back again.
  *
  * @remarks
  *
- * Switching user reloads the page, so the values returned from this API never
- * change during the lifetime of a page.
+ * Switching user reloads the page, so the status never changes during the
+ * lifetime of a page.
  *
  * @public
  */
 export type ImpersonationApi = {
   /**
-   * Whether the sign-in page has been set up for impersonation. Other methods
-   * reject when this is `false`.
+   * Resolves to the impersonation status, once an impersonation that was
+   * started before the page loaded has been resumed.
    */
-  isAvailable(): boolean;
+  getStatus(): Promise<ImpersonationStatus>;
 
   /**
-   * The active impersonation, or `undefined` if the user is signed in as
-   * themselves.
+   * The credentials that requests to the backend should be made with. These
+   * belong to the impersonated user while an impersonation is active, and to
+   * the signed in user otherwise.
    */
-  getSession(): ImpersonationSession | undefined;
+  getCredentials(): Promise<{ token?: string }>;
 
   /**
-   * The reason a previously started impersonation could not be resumed when
-   * the page loaded, if any.
-   */
-  getError(): Error | undefined;
-
-  /**
-   * Signs in as the given user and reloads the page. Rejects without reloading
-   * if the current user is not allowed to impersonate the given user.
+   * Switches to the given user and reloads the page. Rejects without reloading
+   * if the signed in user is not allowed to impersonate the given user.
    */
   impersonate(userEntityRef: string): Promise<void>;
 
   /**
-   * Switches back to the user that originally signed in and reloads the page.
+   * Switches back to the signed in user and reloads the page.
    */
   stopImpersonating(): Promise<void>;
 
   /**
-   * Wraps the identity of the signed in user with one that follows the active
-   * impersonation. This is called by the sign-in page integration.
+   * Ends the impersonation and signs the user out of the app.
    */
-  createIdentityApi(identityApi: IdentityApi): Promise<IdentityApi>;
+  signOut(): Promise<void>;
 };
 
 /**

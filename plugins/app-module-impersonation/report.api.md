@@ -8,14 +8,13 @@ const appModuleImpersonation: import('@backstage/frontend-plugin-api').FrontendM
 
 // @public
 export type ImpersonationApi = {
-  isAvailable(): boolean;
-  getSession(): ImpersonationSession | undefined;
-  getError(): Error | undefined;
+  getStatus(): Promise<ImpersonationStatus>;
+  getCredentials(): Promise<{
+    token?: string;
+  }>;
   impersonate(userEntityRef: string): Promise<void>;
   stopImpersonating(): Promise<void>;
-  createIdentityApi(
-    identityApi: import('@backstage/frontend-plugin-api').IdentityApi,
-  ): Promise<import('@backstage/frontend-plugin-api').IdentityApi>;
+  signOut(): Promise<void>;
 };
 
 // @public
@@ -29,17 +28,15 @@ export const impersonationApiRef: import('@backstage/frontend-plugin-api').ApiRe
 // @public
 export type ImpersonationSession = {
   userEntityRef: string;
+  profile: import('@backstage/frontend-plugin-api').ProfileInfo;
   actorUserEntityRef: string;
 };
 
 // @public
-export function withImpersonation(
-  SignInPage: import('react').ComponentType<
-    import('@backstage/plugin-app-react').SignInPageProps
-  >,
-): import('react').ComponentType<
-  import('@backstage/plugin-app-react').SignInPageProps
->;
+export type ImpersonationStatus = {
+  session?: ImpersonationSession;
+  error?: Error;
+};
 
 export default appModuleImpersonation;
 ```
