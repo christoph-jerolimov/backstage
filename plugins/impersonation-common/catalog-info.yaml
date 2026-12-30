@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: backstage-plugin-impersonation-common
+  title: '@backstage/plugin-impersonation-common'
+  description: Common functionalities for user impersonation
+spec:
+  lifecycle: experimental
+  type: backstage-common-library
+  owner: maintainers

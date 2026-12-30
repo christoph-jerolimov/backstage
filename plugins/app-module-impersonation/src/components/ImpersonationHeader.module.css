@@ -1,0 +1,48 @@
+/*
+ * The app layout positions elements such as the sidebar relative to the
+ * viewport. While the header is shown, the app is instead laid out in the
+ * space below it: the content element becomes the containing block for those
+ * elements, and the scroller takes over scrolling from the document.
+ */
+.root:has(> .header) {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.root:has(> .header) > .content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+.root:has(> .header) > .content > .scroller {
+  height: 100%;
+  overflow: auto;
+}
+
+.header {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bui-space-3);
+  padding: var(--bui-space-2) var(--bui-space-4);
+  background: var(--bui-bg-neutral-1);
+  border-bottom: 1px solid var(--bui-border-1);
+}
+
+.active {
+  background: var(--bui-warning-bg-subdued);
+  border-bottom-color: var(--bui-warning-border);
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.select {
+  width: 280px;
+}
